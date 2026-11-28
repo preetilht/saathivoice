@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { AppState, ClientRole, Contact, ElderPhoneStatus, EventLog, HealthReport, NluTrace, ServerMessage, SosState, Speech, SttEngine } from '../types';
+import type { AppState, CareTask, ClientRole, Contact, ResponderRole, UiLang, ElderPhoneStatus, EventLog, HealthReport, NluTrace, ServerMessage, SosState, Speech, SttEngine } from '../types';
 
 /**
  * By default the socket goes to the page's own origin, so it works the same on
@@ -46,7 +46,9 @@ export const api = {
   cancelCall: () => request('/api/call/cancel', 'POST', {}),
   hangUp: () => request('/api/call/hangup', 'POST', {}),
   sos: (reason: string) => request('/api/sos', 'POST', { reason }),
-  ackSos: (by: string) => request('/api/sos/ack', 'POST', { by }),
+  ackSos: (role: ResponderRole, by?: string) => request('/api/sos/ack', 'POST', { role, by }),
+  toggleTask: (id: string, by?: string) => request<CareTask>(`/api/tasks/${encodeURIComponent(id)}/toggle`, 'POST', { by }),
+  setNames: (names: { elderName?: string; caretakerName?: string; elderLang?: UiLang }) => request('/api/settings', 'POST', names),
   page: (text: string, from: string) => request('/api/pages', 'POST', { text, from }),
   ackPage: (id: string) => request(`/api/pages/${encodeURIComponent(id)}/ack`, 'POST', {}),
   addContact: (c: Omit<Contact, 'id'>) => request<Contact>('/api/contacts', 'POST', c),

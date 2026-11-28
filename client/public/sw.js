@@ -2,8 +2,8 @@
 // Network-first for everything, so a judge never sees a stale build. The cache holds
 // only the app shell, so a bedside phone that loses Wi-Fi still opens the app and
 // shows its reconnecting state instead of the browser's offline dinosaur.
-const CACHE = 'saathivoice-shell-v1';
-const SHELL = ['/', '/elder', '/caregiver', '/manifest.json', '/icon.svg'];
+const CACHE = 'saathivoice-shell-v2';
+const SHELL = ['/', '/elder', '/caretaker', '/caregiver', '/manifest.json', '/icon.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

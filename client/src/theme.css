@@ -321,3 +321,24 @@ textarea.field { min-height: 90px; resize: vertical; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- caretaker ---------- */
+.split-3 { grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr) minmax(0, 1.1fr); }
+@media (max-width: 1180px) { .split-3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .split-3 > :last-child { grid-column: 1 / -1; } }
+@media (max-width: 760px) { .split-3 { grid-template-columns: 1fr; } }
+.task { display: flex; align-items: center; gap: 0.75rem; }
+.task-check {
+  width: var(--tap); height: var(--tap); flex: none; border-radius: var(--radius-sm);
+  border: 2px solid var(--brand); background: var(--surface-raised); color: var(--on-brand);
+  font-size: 1.5rem; font-weight: 900; cursor: pointer;
+}
+.task[data-done='true'] .task-check { background: var(--success); border-color: var(--success); }
+.task[data-done='true'] .task-label { text-decoration: line-through; color: var(--text-2); }
+.task-label { font-weight: 600; }
+.deva { font-family: 'Noto Sans Devanagari', 'Kohinoor Devanagari', 'Mangal', system-ui, sans-serif; }
+
+/* ---------- elder language switch ---------- */
+.lang-switch { max-width: 520px; width: 100%; margin: 0 auto; }
+.lang-switch button { font-size: 1rem; }
+.elder.deva, .deva { font-family: 'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Kannada', 'Kohinoor Devanagari', 'Kannada Sangam MN', 'Tunga', 'Mangal', system-ui, sans-serif; }
+.pill-wrap { white-space: normal; text-align: center; line-height: 1.35; padding: 0.35rem 0.8rem; }

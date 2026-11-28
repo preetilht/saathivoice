@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { VoiceLang } from './hooks/useVoiceLoop';
+import { LANGS, type VoiceLang } from './i18n';
 
 export type FontScale = 'normal' | 'large' | 'xl';
 export type SpeechRate = 0.75 | 0.9 | 1;
@@ -24,7 +24,7 @@ function load(): A11ySettings {
       fontScale: parsed.fontScale && parsed.fontScale in FONT_BASE ? parsed.fontScale : DEFAULTS.fontScale,
       highContrast: typeof parsed.highContrast === 'boolean' ? parsed.highContrast : DEFAULTS.highContrast,
       rate: parsed.rate === 0.75 || parsed.rate === 0.9 || parsed.rate === 1 ? parsed.rate : DEFAULTS.rate,
-      lang: parsed.lang === 'mr-IN' ? 'mr-IN' : 'hi-IN',
+      lang: LANGS.some((l) => l.code === parsed.lang) ? (parsed.lang as VoiceLang) : 'hi-IN',
     };
   } catch {
     return DEFAULTS; // private mode, or storage blocked

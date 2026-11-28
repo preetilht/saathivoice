@@ -2,14 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Speech } from '../types';
 import { getRecognitionCtor, type SpeechRecognitionLike } from '../lib/speechTypes';
 
-export type VoiceLang = 'hi-IN' | 'mr-IN';
+import type { VoiceLang } from '../i18n';
+export type { VoiceLang };
 
 // ---------------------------------------------------------------------------
 // Indian TTS voice selection
 // ---------------------------------------------------------------------------
 
 /** Known good Indic voices across Chrome, Edge, macOS/iOS and Android. */
-const PREFERRED_NAMES = /google\s*(हिन्दी|hindi|मराठी|marathi)|lekha|neel|kiyara|kalpana|hemant|swara|madhur|aarohi|manohar|heera|ravi|hindi|marathi|हिन्दी|मराठी/i;
+const PREFERRED_NAMES = /google\s*(हिन्दी|hindi|मराठी|marathi|ಕನ್ನಡ|kannada)|lekha|neel|kiyara|kalpana|hemant|swara|madhur|aarohi|manohar|heera|ravi|sapna|gagan|hindi|marathi|kannada|हिन्दी|मराठी|ಕನ್ನಡ/i;
 
 /**
  * Ranks the installed voices for a vernacular prompt. Without this, many desktop
@@ -24,8 +25,11 @@ export function rankVoices(voices: SpeechSynthesisVoice[], lang: VoiceLang): Spe
     let s = 0;
     if (vl === lang.toLowerCase()) s = 100;
     else if (vl.startsWith(primary)) s = 90;
-    else if (vl.startsWith('hi')) s = 80;
-    else if (vl === 'en-in') s = 60;
+    // Marathi is written in Devanagari, so a Hindi voice still reads it intelligibly.
+    else if (primary === 'mr' && vl.startsWith('hi')) s = 80;
+    // Indian English reads Hinglish acceptably, but never Kannada or Devanagari script.
+    else if (primary === 'en' && vl.startsWith('en')) s = vl === 'en-in' ? 70 : 50;
+    else if (primary === 'hi' && vl === 'en-in') s = 60;
     else return -1;
     if (PREFERRED_NAMES.test(v.name)) s += 8;
     if (/google|natural|neural|premium|enhanced/i.test(v.name)) s += 4;
@@ -62,11 +66,41 @@ export interface VoiceLoop {
   voiceLabel: string;
   error: string | null;
   wakeLockActive: boolean;
+  /** True when the mic re-arms itself after every reply and on every page load. No taps are needed once set up. */
+  handsFree: boolean;
   arm: () => void;
   disarm: () => void;
   speak: (speech: Speech) => void;
   /** Hands the mic to something else, such as Wispr push-to-talk, without disarming. */
   setSuspended: (suspended: boolean) => void;
+}
+
+/** Set once by the caregiver's first tap. Later page loads re-arm without any touch. */
+const HANDS_FREE_KEY = 'saathivoice.handsfree.v1';
+const readHandsFree = () => {
+  try {
+    return localStorage.getItem(HANDS_FREE_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+const writeHandsFree = (on: boolean) => {
+  try {
+    if (on) localStorage.setItem(HANDS_FREE_KEY, '1');
+    else localStorage.removeItem(HANDS_FREE_KEY);
+  } catch {
+    /* storage blocked: hands-free lasts for this page load only */
+  }
+};
+
+/** True when the mic was already granted, so re-arming will not show a permission prompt the elder cannot tap. */
+async function micAlreadyGranted(): Promise<boolean> {
+  try {
+    const status = await navigator.permissions.query({ name: 'microphone' as PermissionName });
+    return status.state === 'granted';
+  } catch {
+    return true; // Permissions API without 'microphone' (older Safari/Firefox): try anyway. Worst case is one prompt.
+  }
 }
 
 interface WakeLockSentinelLike {
@@ -87,6 +121,7 @@ export function useVoiceLoop({ lang, rate, onFinalTranscript, onSpoken }: VoiceL
   const [voiceLabel, setVoiceLabel] = useState('browser default');
   const [error, setError] = useState<string | null>(null);
   const [wakeLockActive, setWakeLockActive] = useState(false);
+  const [handsFree, setHandsFree] = useState(false);
 
   // Recognition and TTS callbacks outlive renders, so all mutable flags live in refs.
   const armedRef = useRef(false);
@@ -98,6 +133,7 @@ export function useVoiceLoop({ lang, rate, onFinalTranscript, onSpoken }: VoiceL
   const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
   const wakeRef = useRef<WakeLockSentinelLike | null>(null);
   const restartTimer = useRef<number>();
+  const errorStreak = useRef(0);
   const cbRef = useRef({ onFinalTranscript, onSpoken, lang, rate });
   cbRef.current = { onFinalTranscript, onSpoken, lang, rate };
 
@@ -107,7 +143,11 @@ export function useVoiceLoop({ lang, rate, onFinalTranscript, onSpoken }: VoiceL
     const load = () => {
       voicesRef.current = rankVoices(speechSynthesis.getVoices(), lang);
       const best = voicesRef.current[0];
-      setVoiceLabel(best ? `${best.name} (${best.lang})` : 'browser default. Install a Hindi voice for best results');
+      setVoiceLabel(
+        best
+          ? `${best.name} (${best.lang})`
+          : `no ${lang} voice installed. Captions only on this device (Android: Google Speech Services includes Hindi, Marathi and Kannada)`,
+      );
     };
     load();
     speechSynthesis.addEventListener('voiceschanged', load);
@@ -146,6 +186,8 @@ export function useVoiceLoop({ lang, rate, onFinalTranscript, onSpoken }: VoiceL
     rec.onresult = (ev) => {
       // Echo gate, second layer: drop anything that arrives while Saathi is talking.
       if (speakingRef.current) return;
+      errorStreak.current = 0;
+      setError(null);
       let partial = '';
       for (let i = ev.resultIndex; i < ev.results.length; i++) {
         const r = ev.results[i];
@@ -161,9 +203,13 @@ export function useVoiceLoop({ lang, rate, onFinalTranscript, onSpoken }: VoiceL
         setError('Microphone permission denied. Allow mic access, or use the sample command chips below.');
         armedRef.current = false;
         setArmed(false);
+        setHandsFree(false);
+        writeHandsFree(false);
       } else if (ev.error === 'network') {
+        errorStreak.current++;
         setError('Browser speech service unreachable (Chrome needs internet for Web Speech). Sample chips still work.');
       } else if (ev.error !== 'no-speech' && ev.error !== 'aborted') {
+        errorStreak.current++;
         setError(`Speech recognition: ${ev.error}`);
       }
     };
@@ -171,8 +217,10 @@ export function useVoiceLoop({ lang, rate, onFinalTranscript, onSpoken }: VoiceL
       setListening(false);
       setInterim('');
       // Chrome ends continuous sessions after silence. Restart unless the echo gate is closed.
+      // Back off on repeated failures (e.g. Wi-Fi drop) so a bedside device doesn't spin; recover on its own.
       if (armedRef.current && !speakingRef.current && !suspendedRef.current) {
-        restartTimer.current = window.setTimeout(startRecognition, 300);
+        const delay = errorStreak.current ? Math.min(10_000, 300 * 2 ** errorStreak.current) : 300;
+        restartTimer.current = window.setTimeout(startRecognition, delay);
       }
     };
     recRef.current = rec;
@@ -290,6 +338,8 @@ export function useVoiceLoop({ lang, rate, onFinalTranscript, onSpoken }: VoiceL
   const arm = useCallback(() => {
     armedRef.current = true;
     setArmed(true);
+    setHandsFree(true);
+    writeHandsFree(true);
     setError(null);
     // The first speak must happen inside a user gesture or iOS/Chrome keep TTS muted.
     if (ttsSupported) {
@@ -304,6 +354,9 @@ export function useVoiceLoop({ lang, rate, onFinalTranscript, onSpoken }: VoiceL
   const disarm = useCallback(() => {
     armedRef.current = false;
     setArmed(false);
+    setHandsFree(false);
+    writeHandsFree(false); // a deliberate stop survives reloads
+
     stopRecognition();
     void wakeRef.current?.release();
   }, [stopRecognition]);
@@ -317,6 +370,43 @@ export function useVoiceLoop({ lang, rate, onFinalTranscript, onSpoken }: VoiceL
     [startRecognition, stopRecognition],
   );
 
+  // ---- hands-free: re-arm on load with no touch ---------------------------
+  // The caregiver taps once during setup (it grants the mic and unlocks audio). After that, the bedside device
+  // listens on every load and after every reply. The elder never has to find or press a button.
+  useEffect(() => {
+    if (!sttSupported || !readHandsFree()) return;
+    let cancelled = false;
+    void micAlreadyGranted().then((granted) => {
+      if (cancelled || !granted || armedRef.current) return;
+      armedRef.current = true;
+      setArmed(true);
+      setHandsFree(true);
+      void acquireWakeLock();
+      startRecognition();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [sttSupported, acquireWakeLock, startRecognition]);
+
+  // Browsers mute speechSynthesis until the first user gesture after a load. Any touch, by anyone, unlocks it.
+  useEffect(() => {
+    if (!ttsSupported) return;
+    const unlock = () => {
+      const u = new SpeechSynthesisUtterance(' ');
+      u.volume = 0;
+      speechSynthesis.speak(u);
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+    window.addEventListener('pointerdown', unlock);
+    window.addEventListener('keydown', unlock);
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+  }, [ttsSupported]);
+
   useEffect(
     () => () => {
       armedRef.current = false;
@@ -327,5 +417,5 @@ export function useVoiceLoop({ lang, rate, onFinalTranscript, onSpoken }: VoiceL
     [ttsSupported],
   );
 
-  return { sttSupported, ttsSupported, armed, listening, speaking, interim, caption, voiceLabel, error, wakeLockActive, arm, disarm, speak, setSuspended };
+  return { sttSupported, ttsSupported, armed, listening, speaking, interim, caption, voiceLabel, error, wakeLockActive, handsFree, arm, disarm, speak, setSuspended };
 }

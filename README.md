@@ -1,10 +1,25 @@
 # SaathiVoice 🙏 — a voice-first companion for elders living alone
 
+> **▶ Run:** `docker compose up --build`, then open **http://localhost:5173**. No API keys needed.
+>
 > **India Runs on Voice** hackathon · Theme: *Everyday access for all*
 
-Many Indian seniors live alone. Their phones are often on silent, touchscreens are hard to use, and English UIs shut them out.
-SaathiVoice is a bedside companion they talk to in **Hindi, Marathi or Hinglish** ("Rahul beta ko phone lagao", "Chakkar aa raha hai, madad").
-It can call family with a 5-second spoken safety countdown, raise an **instant SOS**, and let caregivers **page the bedside speaker** when Maa's phone is on silent.
+## Why this exists
+
+My late grandfather lived into his 80s and 90s. In his last years, nerve damage took away the fine movement in his fingers.
+He had a simple keypad phone, and he still knew every number by heart, but he could no longer press its tiny keys.
+He wanted to call us and couldn't. Nothing was wrong with his mind or his voice. The phone needed fingers he no longer had.
+
+Millions of Indian seniors (75–90+) live with nerve degeneration, tremors, arthritis or stroke recovery.
+Today, calling family is a *tapping* task. SaathiVoice turns it into a *speaking* task:
+
+* **Zero dexterity:** nothing to press, swipe or find. "Poti ko phone lagao" is the whole interface.
+* **Zero buttons:** a caregiver taps once during setup. After that, the bedside device listens hands-free, re-arms after every reply and survives reloads.
+* **Zero screen required:** every step is spoken back in Hindi or Marathi, with a large caption for anyone who can read it.
+
+It speaks **Hindi, Marathi and Hinglish** ("Rahul beta ko phone lagao", "Chakkar aa raha hai, madad").
+It calls family with a 5-second spoken safety countdown, raises an **instant SOS**, and lets caregivers
+**page the bedside speaker** when the elder's own phone is on silent.
 
 ---
 
@@ -20,9 +35,10 @@ Open **http://localhost:5173**. That's it. No `.env` and no API keys.
 
 | URL | What it is |
 |---|---|
-| `/` | **Judge Split View**: elder bedside (left) and caregiver console (right) in one tab, so one reviewer can test the whole two-way loop |
-| `/elder` | Full-screen bedside app (installable PWA, Screen Wake Lock keeps a spare phone awake) |
-| `/caregiver` | Full-screen caregiver companion |
+| `/` | **Judge View**: all three screens side by side in one tab, so one reviewer can test the whole loop |
+| `/elder` | ① **Elder bedside**: hands-free, speaks Devanagari Hindi, installable PWA, Screen Wake Lock |
+| `/caretaker` | ② **Caretaker at home** (attendant/nurse): SOS "I'm coming", live status of the elder, today's care checklist with "Remind via Saathi" |
+| `/caregiver` | ③ **Family caregiver, away**: SOS call-back, page the bedside speaker, contacts and nicknames, care progress, who-is-who settings, engine panel |
 | `http://localhost:4000/api/health` | Server health and engine mode |
 
 With no `WISPR_API_KEY` the UI shows:
@@ -30,23 +46,45 @@ With no `WISPR_API_KEY` the UI shows:
 
 ### 90-second judge script (no microphone needed)
 On `/`, tap the sample chips on the elder pane:
-1. **"Rahul beta ko phone lagao"** → Saathi speaks the confirmation, then counts down 5 → 0 → simulated call.
-2. Repeat, then tap **"Ruko"** during the countdown → *"Thik hai, call cancel kar diya hai."*
-3. **"Chakkar aa raha hai, madad"** → instant SOS. The caregiver pane turns red with an audible chime. Click **Acknowledge & call back**.
-4. Caregiver: **🌆 Simulate evening check-in** → the page is spoken at the bedside. Tap **"Thik hai, dawai kha lungi"** → status flips to ✓ Acknowledged.
+1. **"Rahul beta ko phone lagao"** → *"राहुल बेटा को फ़ोन लगा रही हूँ…"*, then a 5 → 0 countdown → simulated call.
+2. Repeat, then tap **"Ruko"** during the countdown → *"ठीक है, फ़ोन नहीं लगाया।"*
+3. **"Chakkar aa raha hai, madad"** → instant SOS. **Both** the caretaker and family panes turn red, and the alarm chime plays once.
+   Caretaker taps **"I'm coming"** → the elder hears *"Kamla आपके पास आ रही हैं…"* and the family pane shows who answered.
+4. Family: **🌆 Simulate evening check-in** → the message is spoken at the bedside. Tap **"Thik hai, dawai kha lungi"** → ✓ Acknowledged.
+5. Caretaker: tick **Shaam ki dawai** → the family pane's "Today's care" updates live. **🔊 Remind** makes Saathi say it aloud.
 
-With a mic: tap the big teal orb once (browsers require one gesture for mic and audio) and speak.
+With a mic: tap the big teal orb **once**. This is the caregiver setup step, because browsers need one gesture to grant the mic and unlock audio.
+After that the elder screen shows **"Hands-Free · Always Listening"**. It re-arms after every reply and re-arms on reload with no touch.
+The setup is remembered per device, and tapping the orb again turns hands-free off.
+If the browser mutes speech after a reload, any touch by anyone unlocks it, while listening keeps working regardless.
+For a dedicated bedside phone, install the PWA (below) or launch Chrome with `--autoplay-policy=no-user-gesture-required`.
+
+**Contacts are named the way an elder speaks.** Parents say *beta/beti* or the name, and grandparents say *poti/natin/naat*. Nobody calls their own daughter "didi".
+Seeds: **Preeti Beti** (preeti, beti, badi beti, poti, natin, naat, बेटी, पोती…), **Rahul Beta** (rahul, beta, chhota beta, बेटा…),
+**Dr. Sharma** (doctor, doctor sahab…), **Sunita** (padosan, padosi…). The elder's name is editable ("Maa", "Papa", "Dadaji", "Nani"), so the same build fits a parent or a grandparent.
+
+**Elder's own language: हिन्दी · मराठी · ಕನ್ನಡ · English.** Pick it with the big switch at the top of the elder screen.
+The screen text, Saathi's spoken replies, the listening language (`hi-IN` / `mr-IN` / `kn-IN` / `en-IN`) and the family presets and caretaker reminders all follow it.
+The server sends language-neutral speech (`{ key: "CALL_CONFIRM", params: { contactId } }`), and each elder device renders it from `client/src/i18n.ts` in its own script.
+Adding Tamil or Bengali means adding one language pack there. The parser understands every language at once, with no mode switch:
+*"ಮಗಳಿಗೆ ಕರೆ ಮಾಡಿ"*, *"Rahulge phone maadi"*, *"मुलीला फोन लाव"*, *"Call my daughter"*. It also handles fused case endings (Kannada *-ಗೆ*, Marathi *-ला*).
+Voices: Chrome desktop ships Google हिन्दी. Marathi and Kannada voices come from the OS (Android: Google Speech Services; macOS: Soumya for Kannada).
+Where a language has no installed voice, the large caption still shows every reply.
+
+**Why Saathi speaks native script.** A Hindi TTS voice reading Roman-script Hinglish ("Ghabraiye mat") falls back to English letter rules and sounds foreign.
+Every spoken line, contact name (`spoken: "प्रीति बेटी"`) and reminder is written in Devanagari, so the voice pronounces it like a person.
+The large captions use Devanagari too, which most Hindi-reading seniors find easier than Romanised text. For the most natural voice, use Chrome (**Google हिन्दी**).
 
 ---
 
 ## 🧠 Architecture
 
 ```
- Browser (Elder)                    Node.js server :4000                     Browser (Caregiver)
- ─────────────────                  ──────────────────────                   ───────────────────
- Web Speech STT (hi-IN/mr-IN) ──┐   intentEngine.ts  (deterministic NLU)     SOS alarm (Web Audio)
- Wispr push-to-talk (16k WAV) ──┼─▶ stateStore.ts    (state machine, timers) ◀── Page bedside speaker
- Indic TTS voice ranking  ◀─────┼── WebSocket /ws  push: STATE/SPEAK/EVENT ──▶ Event log, engine panel
+ Browser (Elder)                    Node.js server :4000                     Caretaker (home) · Family (away)
+ ─────────────────                  ──────────────────────                   ────────────────────────────────
+ Web Speech STT (hi-IN/mr-IN) ──┐   intentEngine.ts  (deterministic NLU)     SOS alarm, "I'm coming" / call back
+ Wispr push-to-talk (16k WAV) ──┼─▶ stateStore.ts    (state machine, timers) ◀── Care checklist, page bedside
+ Devanagari TTS, voice ranking ◀┼── WebSocket /ws  push: STATE/SPEAK/EVENT ──▶ Event log, engine panel
  Echo gate + Wake Lock          │   wisprAdapter.ts  (Wispr Flow REST)
                                 │          ▲
  ESP32 node (I2S mic+amp) ──────┘   binary PCM frames → WAV → Wispr → NLU
@@ -79,7 +117,7 @@ Authorization: Bearer $WISPR_API_KEY
 { "audio": "<base64 16 kHz mono WAV>",
   "language": ["hi", "en"],
   "context": { "app": { "name": "SaathiVoice", "type": "other" },
-               "dictionary_context": ["Preeti Didi", "didi", "दीदी", "Rahul Beta", ...] } }
+               "dictionary_context": ["Preeti Beti", "beti", "बेटी", "poti", "पोती", "Rahul Beta", ...] } }
 → { "id", "text", "detected_language", "total_time", "generated_tokens" }
 ```
 

@@ -13,7 +13,14 @@ export interface Contact {
   relation: string;
   phone: string;
   aliases: string[];
+  /** How Saathi says the name aloud, in Devanagari ("प्रीति बेटी"). Falls back to `name`. */
+  spoken?: string;
+  /** Per-language spoken names for Marathi / Kannada / English elder devices. */
+  spokenBy?: Partial<Record<UiLang, string>>;
 }
+
+/** Elder-device languages. Each device renders and speaks Saathi's replies in its own language. */
+export type UiLang = 'hi' | 'mr' | 'kn' | 'en';
 
 export type Intent =
   | 'SOS'
@@ -56,8 +63,38 @@ export interface NluTrace {
 
 export type SpeechKind = 'info' | 'confirm' | 'sos' | 'page' | 'call';
 
+/** Language-neutral message ids. The elder device renders these in hi/mr/kn/en. */
+export type SpeechKey =
+  | 'CALL_CONFIRM'
+  | 'CALL_CONNECTED'
+  | 'CALL_CANCELLED'
+  | 'CALL_ENDED'
+  | 'DISAMBIGUATE'
+  | 'DISAMBIG_RETRY'
+  | 'NO_MATCH'
+  | 'UNKNOWN'
+  | 'SMALLTALK'
+  | 'SOS'
+  | 'SOS_ACK_CARETAKER'
+  | 'SOS_ACK_CAREGIVER'
+  | 'PAGE'
+  | 'PAGE_ACK';
+
+/** Names travel as contact ids so each device can say them in its own language. */
+export interface SpeechParams {
+  contactId?: string;
+  contactIds?: string[];
+  /** Free-text person (caretaker name, or a page sender who is not a contact). */
+  who?: string;
+  /** Free text typed by family or caretaker; spoken as written. */
+  text?: string;
+}
+
 export interface Speech {
   id: string;
+  key: SpeechKey;
+  params: SpeechParams;
+  /** Hindi rendering, for the ESP32 serial log, the caretaker screen and the event log. */
   text: string;
   kind: SpeechKind;
   /** When true the client cancels whatever it is saying and drops its queue first. */
@@ -71,6 +108,8 @@ export interface CaregiverPage {
   id: string;
   text: string;
   from: string;
+  /** Set when the sender is a known contact, so devices can say their name in the elder's language. */
+  fromContactId?: string;
   status: PageStatus;
   createdAt: number;
   deliveredAt?: number;
@@ -90,11 +129,26 @@ export interface ActiveCall {
   startedAt: number;
 }
 
+export type ResponderRole = 'caretaker' | 'caregiver';
+
 export interface SosState {
   triggeredAt: number;
   utterance: string;
   acknowledgedAt?: number;
   acknowledgedBy?: string;
+  acknowledgedRole?: ResponderRole;
+}
+
+/** Daily care checklist the in-home caretaker ticks off; family sees it live. */
+export interface CareTask {
+  id: string;
+  label: string;
+  /** What Saathi says for a reminder, in Devanagari (Hindi). */
+  spoken: string;
+  spokenBy?: Partial<Record<UiLang, string>>;
+  time: string;
+  doneAt?: number;
+  doneBy?: string;
 }
 
 export type ElderPhoneStatus = 'SILENT' | 'NORMAL' | 'UNREACHABLE';
@@ -111,6 +165,7 @@ export interface EventLog {
 
 export interface Presence {
   elder: number;
+  caretaker: number;
   caregiver: number;
   judge: number;
   esp32: number;
@@ -124,6 +179,12 @@ export interface AppState {
   disambiguation?: { candidateIds: string[] };
   sos?: SosState;
   pages: CaregiverPage[];
+  careTasks: CareTask[];
+  /** How the family refers to the elder on caretaker/caregiver screens: "Maa", "Dadaji", "Nani"… */
+  elderName: string;
+  caretakerName: string;
+  /** Language the elder's device is set to; family presets and caretaker reminders follow it. */
+  elderLang: UiLang;
   elderPhone: ElderPhoneStatus;
   lastTrace?: NluTrace;
   lastSpeech?: Speech;
@@ -141,7 +202,7 @@ export interface HealthReport {
   presence: Presence;
 }
 
-export type ClientRole = 'elder' | 'caregiver' | 'judge' | 'esp32';
+export type ClientRole = 'elder' | 'caretaker' | 'caregiver' | 'judge' | 'esp32';
 
 /** Messages pushed from server to browser clients. */
 export type ServerMessage =

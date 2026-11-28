@@ -1,26 +1,7 @@
 # One command, zero keys:  docker compose up --build   (or: docker-compose up --build)
-# Open http://localhost:5173
+# ▶ The app is at http://localhost:5173   (port 4000 is the API and redirects to the app)
 
 services:
-  server:
-    build: ./server
-    init: true
-    environment:
-      HOST: 0.0.0.0
-      PORT: "4000"
-      # Optional. Leave unset for Offline Deterministic + Browser Voice Mode.
-      WISPR_API_KEY: ${WISPR_API_KEY:-}
-      WISPR_API_URL: ${WISPR_API_URL:-}
-    ports:
-      - "4000:4000"
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4000/api/health >/dev/null || exit 1"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-      start_period: 5s
-    restart: unless-stopped
-
   client:
     build: ./client
     init: true
@@ -32,4 +13,24 @@ services:
     depends_on:
       server:
         condition: service_healthy
+    restart: unless-stopped
+
+  server:
+    build: ./server
+    init: true
+    environment:
+      HOST: 0.0.0.0
+      PORT: "4000"
+      CLIENT_PORT: "5173"
+      # Optional. Leave unset for Offline Deterministic + Browser Voice Mode ("key not set" banner).
+      WISPR_API_KEY: ${WISPR_API_KEY:-}
+      WISPR_API_URL: ${WISPR_API_URL:-}
+    ports:
+      - "4000:4000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4000/api/health >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
     restart: unless-stopped

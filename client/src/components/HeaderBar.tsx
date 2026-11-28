@@ -13,9 +13,10 @@ interface Props {
 }
 
 const LINKS: Array<{ to: Route; label: string }> = [
-  { to: '/', label: 'Judge Split View' },
+  { to: '/', label: 'Judge View (all 3)' },
   { to: '/elder', label: 'Elder' },
-  { to: '/caregiver', label: 'Caregiver' },
+  { to: '/caretaker', label: 'Caretaker' },
+  { to: '/caregiver', label: 'Family' },
 ];
 
 export function HeaderBar({ route, navigate, health, status, drawerOpen, onToggleDrawer }: Props) {

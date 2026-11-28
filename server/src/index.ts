@@ -11,7 +11,7 @@ import { WebSocketServer, WebSocket, type RawData } from 'ws';
 import { SaathiStore } from './stateStore.js';
 import { WisprAdapter, WisprError, wisprLanguagesFor } from './wisprAdapter.js';
 import { CHIMES, pcm16ToWav, SAMPLE_RATE } from './audio.js';
-import type { ClientRole, ElderPhoneStatus, HealthReport, Presence, ServerMessage, SttEngine } from './types.js';
+import type { ClientRole, ElderPhoneStatus, UiLang, HealthReport, Presence, ServerMessage, SttEngine } from './types.js';
 
 const PORT = Number(process.env.PORT ?? 4000);
 const HOST = process.env.HOST ?? '0.0.0.0';
@@ -70,6 +70,11 @@ const route =
 
 const STT_ENGINES: SttEngine[] = ['browser-web-speech', 'tap-simulated', 'wispr-flow', 'esp32'];
 
+// The app lives on the client port. Anyone who opens the API port directly
+// (e.g. http://localhost:4000) is sent to the app instead of a bare "Cannot GET /".
+const CLIENT_PORT = Number(process.env.CLIENT_PORT ?? 5173);
+app.get('/', (req, res) => res.redirect(302, `${req.protocol}://${req.hostname}:${CLIENT_PORT}/`));
+
 app.get('/api/health', (_req, res) => res.json(health()));
 app.get('/api/state', (_req, res) => res.json(store.snapshot()));
 
@@ -119,10 +124,29 @@ app.post(
 );
 
 app.post('/api/sos/ack', (req, res) => {
-  const by = typeof req.body?.by === 'string' && req.body.by.trim() ? req.body.by.trim().slice(0, 60) : store.snapshot().contacts[0]?.name ?? 'Family';
-  store.acknowledgeSos(by);
+  const role = req.body?.role === 'caretaker' ? 'caretaker' : 'caregiver';
+  const by = typeof req.body?.by === 'string' ? req.body.by.slice(0, 60) : undefined;
+  store.acknowledgeSos(role, by);
   res.json({ phase: store.snapshot().phase });
 });
+
+app.post('/api/tasks/:id/toggle', (req, res) => {
+  const by = typeof req.body?.by === 'string' && req.body.by.trim() ? req.body.by.trim().slice(0, 60) : store.snapshot().caretakerName;
+  const task = store.toggleTask(req.params.id, by);
+  if (!task) return void res.status(404).json({ error: 'Task not found' });
+  res.json(task);
+});
+
+app.post(
+  '/api/settings',
+  route((req, res) => {
+    const opt = (v: unknown, f: string) => (v === undefined ? undefined : str(v, f, 40));
+    const elderLang = ['hi', 'mr', 'kn', 'en'].includes(req.body?.elderLang) ? (req.body.elderLang as UiLang) : undefined;
+    store.setNames({ elderName: opt(req.body?.elderName, 'elderName'), caretakerName: opt(req.body?.caretakerName, 'caretakerName'), elderLang });
+    const { elderName, caretakerName } = store.snapshot();
+    res.json({ elderName, caretakerName, elderLang: store.snapshot().elderLang });
+  }),
+);
 
 app.post(
   '/api/pages',
@@ -145,6 +169,7 @@ app.post(
       relation: str(req.body?.relation ?? 'Family', 'relation', 40),
       phone: str(req.body?.phone ?? '—', 'phone', 30),
       aliases: strList(req.body?.aliases ?? [], 'aliases'),
+      spoken: typeof req.body?.spoken === 'string' && req.body.spoken.trim() ? str(req.body.spoken, 'spoken', 60) : undefined,
     });
     res.status(201).json(contact);
   }),
@@ -161,6 +186,7 @@ app.patch(
       relation: req.body?.relation !== undefined ? str(req.body.relation, 'relation', 40) : existing.relation,
       phone: req.body?.phone !== undefined ? str(req.body.phone, 'phone', 30) : existing.phone,
       aliases: req.body?.aliases !== undefined ? strList(req.body.aliases, 'aliases') : existing.aliases,
+      spoken: typeof req.body?.spoken === 'string' ? req.body.spoken.trim().slice(0, 60) || undefined : existing.spoken,
     });
     res.json(contact);
   }),
@@ -211,10 +237,10 @@ interface Peer {
   pcmBytes: number;
 }
 const peers = new Map<WebSocket, Peer>();
-const ROLES: ClientRole[] = ['elder', 'caregiver', 'judge', 'esp32'];
+const ROLES: ClientRole[] = ['elder', 'caretaker', 'caregiver', 'judge', 'esp32'];
 
 function presence(): Presence {
-  const p: Presence = { elder: 0, caregiver: 0, judge: 0, esp32: 0 };
+  const p: Presence = { elder: 0, caretaker: 0, caregiver: 0, judge: 0, esp32: 0 };
   for (const peer of peers.values()) p[peer.role]++;
   return p;
 }

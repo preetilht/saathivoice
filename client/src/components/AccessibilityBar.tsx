@@ -1,5 +1,5 @@
 import { useA11y, type FontScale, type SpeechRate } from '../a11y';
-import type { VoiceLang } from '../hooks/useVoiceLoop';
+import { LANGS, type VoiceLang } from '../i18n';
 
 interface SegProps<T extends string | number | boolean> {
   legend: string;
@@ -57,16 +57,13 @@ export function AccessibilityBar() {
         ]}
       />
       <Segmented<VoiceLang>
-        legend="Speech language"
+        legend="Elder language"
         value={settings.lang}
         onChange={(lang) => update({ lang })}
-        options={[
-          { value: 'hi-IN', label: 'हिन्दी Hindi' },
-          { value: 'mr-IN', label: 'मराठी Marathi' },
-        ]}
+        options={LANGS.map((l) => ({ value: l.code, label: l.label }))}
       />
       <p className="small muted" style={{ margin: 0, alignSelf: 'end' }}>
-        Saathi understands Hindi, Marathi, Hinglish and Devanagari whichever language you pick. This setting only changes the listening and speaking voice.
+        Saathi understands Hindi, Marathi, Kannada, English and Hinglish, in any script, whichever language you pick. This setting changes the elder screen's text, Saathi's spoken replies and the listening language.
       </p>
     </div>
   );

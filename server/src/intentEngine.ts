@@ -12,38 +12,73 @@ import type { Contact, ContactMatch, Intent, NluTrace, Phase, SttEngine } from '
 // Lexicons
 // ---------------------------------------------------------------------------
 
-/** Latin tokens. Long ones (>= 6 chars) also match with an edit distance of 1 ("bachaao", "chakar"). */
-const SOS_TOKENS = ['madad', 'bachao', 'bachaao', 'chakkar', 'sos', 'emergency', 'hospital', 'ambulance', 'dard', 'help'];
-const SOS_PHRASES = ['gir gaya', 'gir gayi', 'gir gaye', 'gir gai', 'gir padi', 'gir pada', 'gir gelo', 'gir geli', 'saans nahi'];
-/** Devanagari stems, matched as substrings so inflections ("गिरी", "गिर गई") still hit. */
-const SOS_DEVANAGARI = ['मदद', 'बचाओ', 'बचाव', 'चक्कर', 'गिर', 'दर्द', 'एम्बुलेंस', 'अस्पताल', 'इमरजेंसी'];
+// Each list mixes Hindi, Marathi, Kannada and English. *_TOKENS match whole words (any script);
+// *_INDIC are stems matched as substrings inside Devanagari/Kannada text, so inflections still hit.
 
-const CANCEL_TOKENS = ['ruko', 'ruk', 'rukiye', 'rukho', 'nahi', 'nahin', 'nai', 'cancel', 'band', 'thamba', 'thamb', 'naka', 'nako', 'stop', 'mat'];
-const CANCEL_DEVANAGARI = ['नको', 'रुको', 'रुकिए', 'रुक', 'नहीं', 'नही', 'रद्द', 'बंद', 'थांबा'];
+/** Whole words. Long Latin ones (>= 6 chars) also match at edit distance 1 ("bachaao", "chakar"). */
+const SOS_TOKENS = [
+  'madad', 'bachao', 'bachaao', 'chakkar', 'sos', 'emergency', 'hospital', 'ambulance', 'dard', 'help',
+  'madat', 'vachva', 'vachava', 'padlo', 'padle', 'padli', // Marathi
+  'sahaya', 'sahaaya', 'kapadi', 'kaapaadi', 'bidde', 'novu', 'aspatre', // Kannada
+  'dizzy', 'fell', 'fallen', 'pain', // English
+];
+const SOS_PHRASES = ['gir gaya', 'gir gayi', 'gir gaye', 'gir gai', 'gir padi', 'gir pada', 'gir gelo', 'gir geli', 'saans nahi', 'tale suttu', 'tale suttuttide'];
+const SOS_INDIC = [
+  'मदद', 'बचाओ', 'बचाव', 'चक्कर', 'गिर', 'दर्द', 'एम्बुलेंस', 'अस्पताल', 'इमरजेंसी',
+  'मदत', 'वाचवा', 'पडलो', 'पडले', 'पडली', 'दुखत', // Marathi
+  'ಸಹಾಯ', 'ಕಾಪಾಡಿ', 'ತಲೆ ಸುತ್ತು', 'ತಲೆಸುತ್ತು', 'ಬಿದ್ದ', 'ನೋವು', 'ಆಸ್ಪತ್ರೆ', 'ಆಂಬುಲೆನ್ಸ್', // Kannada
+];
 
-const HANGUP_TOKENS = ['rakho', 'rakh', 'rakhdo', 'kaat', 'kato', 'katdo', 'cut', 'end', 'bye', 'band', 'thevto', 'theva'];
-const HANGUP_DEVANAGARI = ['रखो', 'रख', 'काटो', 'काट', 'बंद', 'ठेवा'];
+const CANCEL_TOKENS = [
+  'ruko', 'ruk', 'rukiye', 'rukho', 'nahi', 'nahin', 'nai', 'cancel', 'band', 'mat',
+  'thamba', 'thamb', 'naka', 'nako', // Marathi
+  'beda', 'bedi', 'nillisi', 'nilsi', // Kannada
+  'stop', 'no', 'wait', // English
+];
+const CANCEL_INDIC = ['नको', 'रुको', 'रुकिए', 'रुक', 'नहीं', 'नही', 'रद्द', 'बंद', 'थांब', 'ಬೇಡ', 'ನಿಲ್ಲಿಸಿ'];
 
-const ACK_TOKENS = ['thik', 'theek', 'thick', 'tik', 'haan', 'han', 'haa', 'ha', 'ok', 'okay', 'accha', 'achha', 'acha', 'hoy', 'ho', 'bara', 'samajh', 'samjhi', 'samjha', 'ji'];
-const ACK_DEVANAGARI = ['ठीक', 'हां', 'हाँ', 'अच्छा', 'होय', 'बरं', 'समझ', 'जी'];
+const HANGUP_TOKENS = ['rakho', 'rakh', 'rakhdo', 'kaat', 'kato', 'katdo', 'cut', 'end', 'bye', 'band', 'hang', 'thevto', 'theva', 'thev', 'idu', 'ಇಡು', 'ಇಡಿ', 'ಕಟ್'];
+const HANGUP_INDIC = ['रखो', 'रख', 'काटो', 'काट', 'बंद', 'ठेव'];
 
-const CALL_VERBS = ['call', 'phone', 'fone', 'lagao', 'laga', 'lagaa', 'lagado', 'kar', 'karo', 'karna', 'karde', 'kardo', 'baat', 'milao', 'mila', 'dial', 'jodo', 'lav', 'lava', 'lavaa'];
-const CALL_VERBS_DEVANAGARI = ['फोन', 'कॉल', 'काल', 'लगाओ', 'लगा', 'लगादो', 'बात', 'मिलाओ', 'करो', 'कर', 'लाव', 'लावा'];
+const ACK_TOKENS = [
+  'thik', 'theek', 'thick', 'tik', 'haan', 'han', 'haa', 'ha', 'ok', 'okay', 'accha', 'achha', 'acha', 'samajh', 'samjhi', 'samjha', 'ji',
+  'hoy', 'ho', 'bara', 'हो', // Marathi
+  'sari', 'houdu', 'aaytu', 'ayitu', 'ಸರಿ', 'ಹೌದು', 'ಆಯ್ತು', 'ಆಯಿತು', // Kannada
+  'yes', 'fine', 'sure', // English
+];
+const ACK_INDIC = ['ठीक', 'हां', 'अच्छा', 'होय', 'बरं', 'समझ'];
 
-/** Postpositions and filler stripped before contact lookup (ko/la/se/ki/ka + friends). */
+const CALL_VERBS = [
+  'call', 'phone', 'fone', 'lagao', 'laga', 'lagaa', 'lagado', 'kar', 'karo', 'karna', 'karde', 'kardo', 'baat', 'milao', 'mila', 'dial', 'jodo',
+  'lav', 'lava', 'lavaa', // Marathi
+  'kare', 'maadi', 'madi', 'maadu', 'hachi', // Kannada
+  'ring', // English
+];
+const CALL_VERBS_INDIC = ['फोन', 'कॉल', 'काल', 'लगाओ', 'लगा', 'लगादो', 'बात', 'मिलाओ', 'करो', 'कर', 'लाव', 'लावा', 'ಕರೆ', 'ಮಾಡಿ', 'ಮಾಡು', 'ಫೋನ್', 'ಕಾಲ್', 'ಹಚ್ಚಿ'];
+
+/** Postpositions and filler stripped before contact lookup (ko/la/se/ki/ka, ge, my…). */
 const STOP_WORDS = new Set([
   'ko', 'la', 'se', 'ki', 'ka', 'ke', 'na', 'ne', 'zara', 'jara', 'please', 'plz', 'mujhe', 'mera', 'meri', 'mere',
   'abhi', 'ek', 'toh', 'to', 'hai', 'he', 'do', 'dena', 'de', 'ji', 'aap', 'tum', 'saathi', 'sathi', 'jaldi', 're',
   'को', 'ला', 'से', 'की', 'का', 'के', 'ने', 'जरा', 'मुझे', 'मेरी', 'मेरा', 'मेरे', 'अभी', 'है', 'दो', 'जी', 'आप', 'साथी', 'जल्दी',
+  'mala', 'aata', 'मला', 'आत्ता', 'माझ्या', // Marathi
+  'ge', 'ige', 'ondu', 'swalpa', 'nanna', 'nanage', 'dayavittu', 'ಗೆ', 'ಒಂದು', 'ಸ್ವಲ್ಪ', 'ನನ್ನ', 'ದಯವಿಟ್ಟು', // Kannada
+  'my', 'the', 'a', 'me', 'for', 'i', // English
   ...CALL_VERBS,
-  ...CALL_VERBS_DEVANAGARI,
+  ...CALL_VERBS_INDIC,
 ]);
 
-const FIRST_WORDS = ['pehla', 'pehle', 'pahla', 'pahila', 'first', 'pehli', 'पहला', 'पहले', 'पहिला'];
-const SECOND_WORDS = ['doosra', 'dusra', 'doosre', 'dusre', 'dusri', 'second', 'dusara', 'दूसरा', 'दूसरे', 'दुसरा'];
+const FIRST_WORDS = ['pehla', 'pehle', 'pahla', 'pahila', 'first', 'pehli', 'पहला', 'पहले', 'पहिला', 'modalu', 'modala', 'ಮೊದಲು', 'ಮೊದಲ', 'ಮೊದಲನೆಯವರು'];
+const SECOND_WORDS = ['doosra', 'dusra', 'doosre', 'dusre', 'dusri', 'second', 'dusara', 'दूसरा', 'दूसरे', 'दुसरा', 'eradu', 'erado', 'ಎರಡು', 'ಎರಡನೇ', 'ಎರಡನೆಯವರು'];
+
+/**
+ * Case endings that fuse onto names: Kannada "ಪ್ರೀತಿಗೆ / Preetige" (to Preeti), Marathi "प्रीतीला / Preetila".
+ * Longest first, so "ಮಗನಿಗೆ" (to son) loses "ನಿಗೆ" and does not turn into "ಮಗ" + leftovers.
+ */
+const FUSED_SUFFIXES = ['ನಿಗೆ', 'ಿಗೆ', 'ಗೆ', 'ला', 'ना', 'शी', 'nige', 'ige', 'ge', 'la', 'na'];
 
 /** Generic kinship words never count as a distinctive name token on their own. */
-const GENERIC_NAME_TOKENS = new Set(['dr', 'didi', 'beta', 'bhaiya', 'ji', 'padosi', 'aunty', 'uncle']);
+const GENERIC_NAME_TOKENS = new Set(['dr', 'didi', 'beta', 'beti', 'bhaiya', 'ji', 'padosi', 'padosan', 'aunty', 'uncle', 'sahab']);
 
 export const MATCH_THRESHOLD = 0.6;
 const TIE_MARGIN = 0.05;
@@ -58,6 +93,7 @@ export function normalize(text: string): string {
     .toLowerCase()
     .replace(/़/g, '') // drop nukta: फ़ → फ, ड़ → ड
     .replace(/ँ/g, 'ं') // chandrabindu → anusvara: हाँ → हां
+    .replace(/[\u200B-\u200D\uFEFF]/g, '') // zero-width joiners (common in Kannada: ರಾಹುಲ್‌ಗೆ)
     .replace(/[.,!?;:'"`()\[\]{}\-–—_/\\|।॥]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -67,7 +103,25 @@ export function tokenize(normalized: string): string[] {
   return normalized.length ? normalized.split(' ') : [];
 }
 
-const DEVANAGARI = /[ऀ-ॿ]/;
+/** Devanagari or Kannada script present. */
+const INDIC = /[\u0900-\u097F\u0C80-\u0CFF]/;
+
+/** Adds de-suffixed variants so fused case endings still find the contact. */
+export function withSuffixVariants(tokens: string[]): string[] {
+  const out = [...tokens];
+  for (const t of tokens) {
+    // Indic stems can be two code points (ಮಗ = "son"); Latin stems need three so "la"/"na" don't eat short words.
+    const minStem = INDIC.test(t) ? 2 : 3;
+    const suf = FUSED_SUFFIXES.find((x) => t.endsWith(x) && t.length - x.length >= minStem);
+    if (!suf) continue;
+    const stem = t.slice(0, -suf.length);
+    out.push(stem);
+    // Kannada nouns ending in ು swap it for ಿ before the dative: ಮಗಳು → ಮಗಳಿಗೆ, magalu → magalige.
+    if (suf === 'ಿಗೆ') out.push(stem + 'ು');
+    if (suf === 'ige') out.push(stem + 'u');
+  }
+  return out;
+}
 
 // ---------------------------------------------------------------------------
 // Fuzzy matching
@@ -112,8 +166,8 @@ function hasToken(tokens: string[], lexicon: string[], fuzzyMinLen = Infinity): 
   );
 }
 
-function hasDevanagari(normalized: string, stems: string[]): boolean {
-  return DEVANAGARI.test(normalized) && stems.some((s) => normalized.includes(s));
+function hasIndic(normalized: string, stems: string[]): boolean {
+  return INDIC.test(normalized) && stems.some((s) => normalized.includes(s));
 }
 
 function hasPhrase(normalized: string, phrases: string[]): boolean {
@@ -213,6 +267,7 @@ export function parseUtterance(utterance: string, ctx: ParseContext): NluTrace {
   const normalized = normalize(utterance);
   const tokens = tokenize(normalized);
   const contentTokens = tokens.filter((t) => !STOP_WORDS.has(t));
+  const matchTokens = withSuffixVariants(contentTokens);
 
   const done = (intent: Intent, confidence: number, extra: Partial<NluTrace> = {}): NluTrace => ({
     id: randomUUID(),
@@ -232,13 +287,13 @@ export function parseUtterance(utterance: string, ctx: ParseContext): NluTrace {
   });
 
   // 1. SOS always wins, in every phase.
-  const sosExact = tokens.some((t) => SOS_TOKENS.includes(t)) || hasPhrase(normalized, SOS_PHRASES) || hasDevanagari(normalized, SOS_DEVANAGARI);
+  const sosExact = tokens.some((t) => SOS_TOKENS.includes(t)) || hasPhrase(normalized, SOS_PHRASES) || hasIndic(normalized, SOS_INDIC);
   if (sosExact) return done('SOS', 0.99);
   if (hasToken(tokens, SOS_TOKENS, 6)) return done('SOS', 0.9);
 
   // 2. In a call, the only thing that matters is hanging up.
   if (ctx.phase === 'IN_CALL') {
-    if (hasToken(tokens, HANGUP_TOKENS) || hasDevanagari(normalized, HANGUP_DEVANAGARI) || hasPhrase(normalized, ['end call'])) {
+    if (hasToken(tokens, HANGUP_TOKENS) || hasIndic(normalized, HANGUP_INDIC) || hasPhrase(normalized, ['end call'])) {
       return done('HANGUP', 0.95);
     }
     return done('UNKNOWN', 0);
@@ -246,7 +301,7 @@ export function parseUtterance(utterance: string, ctx: ParseContext): NluTrace {
 
   // 3. Cancel guardrail while a call is pending.
   const pending = ctx.phase === 'CONFIRMING_CALL' || ctx.phase === 'AWAITING_DISAMBIGUATION';
-  if (pending && (hasToken(tokens, CANCEL_TOKENS) || hasDevanagari(normalized, CANCEL_DEVANAGARI))) {
+  if (pending && (hasToken(tokens, CANCEL_TOKENS) || hasIndic(normalized, CANCEL_INDIC))) {
     return done('CANCEL', 0.97);
   }
 
@@ -255,14 +310,14 @@ export function parseUtterance(utterance: string, ctx: ParseContext): NluTrace {
     const ids = ctx.candidateIds;
     const pick = hasToken(tokens, FIRST_WORDS) ? ids[0] : hasToken(tokens, SECOND_WORDS) ? ids[1] : undefined;
     if (pick) return done('SELECT_CANDIDATE', 0.9, { match: { contactId: pick, alias: 'ordinal', score: 0.9 } });
-    const ranked = rankContacts(contentTokens, ctx.contacts.filter((c) => ids.includes(c.id)));
+    const ranked = rankContacts(matchTokens, ctx.contacts.filter((c) => ids.includes(c.id)));
     if (ranked[0] && ranked[0].score >= MATCH_THRESHOLD && (!ranked[1] || ranked[0].score - ranked[1].score >= TIE_MARGIN)) {
       return done('SELECT_CANDIDATE', ranked[0].score, { match: ranked[0], candidates: ranked });
     }
     return done('UNKNOWN', 0, { candidates: ranked });
   }
 
-  const isAck = hasToken(tokens, ACK_TOKENS) || hasDevanagari(normalized, ACK_DEVANAGARI);
+  const isAck = hasToken(tokens, ACK_TOKENS) || hasIndic(normalized, ACK_INDIC);
 
   // 5. "Haan" during the countdown means "connect now".
   if (ctx.phase === 'CONFIRMING_CALL') {
@@ -273,8 +328,8 @@ export function parseUtterance(utterance: string, ctx: ParseContext): NluTrace {
   if (ctx.hasDeliveredPage && isAck) return done('ACK_PAGE', 0.95);
 
   // 7. Call intent.
-  const hasVerb = hasToken(tokens, CALL_VERBS) || hasDevanagari(normalized, CALL_VERBS_DEVANAGARI);
-  const ranked = rankContacts(contentTokens, ctx.contacts);
+  const hasVerb = hasToken(tokens, CALL_VERBS) || hasIndic(normalized, CALL_VERBS_INDIC);
+  const ranked = rankContacts(matchTokens, ctx.contacts);
   const top = ranked[0];
   // A bare name with no verb ("Rahul beta") is also a call, but only when the utterance is short.
   const directMention = !hasVerb && contentTokens.length <= 3 && !!top && top.score >= 0.9;

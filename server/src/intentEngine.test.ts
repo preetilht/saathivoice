@@ -25,14 +25,30 @@ test('Hinglish call → Rahul', () => {
 });
 
 test('Marathi postposition "la" → Preeti', () => {
-  const t = parseUtterance('Preeti didi la call kar', ctx());
+  const t = parseUtterance('Preeti la phone kar', ctx());
   assert.equal(t.intent, 'CALL');
   assert.equal(t.match?.contactId, 'preeti');
 });
 
 test('Devanagari call', () => {
-  const t = parseUtterance('दीदी को फ़ोन लगाओ', ctx());
+  const t = parseUtterance('बेटी को फ़ोन लगाओ', ctx());
   assert.equal(t.match?.contactId, 'preeti');
+});
+
+test('grandparent → granddaughter aliases', () => {
+  for (const u of ['Poti ko phone lagao', 'पोती को फ़ोन लगाओ', 'natin ko call karo', 'naat la call kar', 'call my granddaughter', 'nati ko call karo']) {
+    const t = parseUtterance(u, ctx());
+    assert.equal(t.intent, 'CALL', u);
+    assert.equal(t.match?.contactId, 'preeti', u);
+  }
+});
+
+test('elder says beta / beti, not didi', () => {
+  assert.equal(parseUtterance('beti ko phone lagao', ctx()).match?.contactId, 'preeti');
+  assert.equal(parseUtterance('beta ko call karo', ctx()).match?.contactId, 'rahul');
+  assert.equal(parseUtterance('chhota beta ko phone karo', ctx()).match?.contactId, 'rahul');
+  assert.equal(parseUtterance('padosan ko bulao phone karke', ctx()).match?.contactId, 'sunita');
+  assert.equal(parseUtterance('doctor sahab ko phone lagao', ctx()).match?.contactId, 'sharma');
 });
 
 test('fuzzy misrecognition still matches', () => {
@@ -74,4 +90,46 @@ test('ambiguity when two contacts tie', () => {
 
 test('unknown name with a call verb', () => {
   assert.equal(parseUtterance('Ramesh ko call karo', ctx()).intent, 'CALL_NO_MATCH');
+});
+
+test('Marathi: fused "ला", mulgi/lek, SOS, cancel, hang-up', () => {
+  assert.equal(parseUtterance('मुलीला फोन लाव', ctx()).match?.contactId, 'preeti');
+  assert.equal(parseUtterance('प्रीतीला फोन लावा', ctx()).match?.contactId, 'preeti');
+  assert.equal(parseUtterance('Rahul la phone lav', ctx()).match?.contactId, 'rahul');
+  assert.equal(parseUtterance('शेजारी सुनीताला फोन लाव', ctx()).match?.contactId, 'sunita');
+  assert.equal(parseUtterance('चक्कर येतंय, मदत करा', ctx()).intent, 'SOS');
+  assert.equal(parseUtterance('मी पडले', ctx()).intent, 'SOS');
+  assert.equal(parseUtterance('थांबा', ctx('CONFIRMING_CALL')).intent, 'CANCEL');
+  assert.equal(parseUtterance('फोन ठेवा', ctx('IN_CALL')).intent, 'HANGUP');
+  assert.equal(parseUtterance('ठीक आहे, औषध घेते', ctx('IDLE', { hasDeliveredPage: true })).intent, 'ACK_PAGE');
+});
+
+test('Kannada: script + Latin, fused -ge, SOS, cancel, ack', () => {
+  const daughter = parseUtterance('ಮಗಳಿಗೆ ಕರೆ ಮಾಡಿ', ctx());
+  assert.equal(daughter.match?.contactId, 'preeti');
+  assert.ok(daughter.confidence >= 0.95, `exact after ು restore, got ${daughter.confidence}`);
+  assert.equal(parseUtterance('ಮಗನಿಗೆ ಕರೆ ಮಾಡಿ', ctx()).match?.contactId, 'rahul');
+  assert.equal(parseUtterance('ಪ್ರೀತಿಗೆ ಫೋನ್ ಮಾಡಿ', ctx()).match?.contactId, 'preeti');
+  assert.equal(parseUtterance('ರಾಹುಲ್‌ಗೆ ಕರೆ ಮಾಡು', ctx()).match?.contactId, 'rahul');
+  assert.equal(parseUtterance('Rahulge phone maadi', ctx()).match?.contactId, 'rahul');
+  assert.equal(parseUtterance('mommagalige call maadi', ctx()).match?.contactId, 'preeti');
+  assert.equal(parseUtterance('ತಲೆ ಸುತ್ತುತ್ತಿದೆ, ಸಹಾಯ ಮಾಡಿ', ctx()).intent, 'SOS');
+  assert.equal(parseUtterance('ನಾನು ಬಿದ್ದೆ', ctx()).intent, 'SOS');
+  assert.equal(parseUtterance('ಬೇಡ', ctx('CONFIRMING_CALL')).intent, 'CANCEL');
+  assert.equal(parseUtterance('ಫೋನ್ ಇಡು', ctx('IN_CALL')).intent, 'HANGUP');
+  assert.equal(parseUtterance('ಸರಿ, ಮಾತ್ರೆ ತೆಗೆದುಕೊಳ್ಳುತ್ತೇನೆ', ctx('IDLE', { hasDeliveredPage: true })).intent, 'ACK_PAGE');
+  assert.equal(parseUtterance('ಎರಡನೆಯವರು', ctx('AWAITING_DISAMBIGUATION', { candidateIds: ['preeti', 'rahul'] })).match?.contactId, 'rahul');
+});
+
+test('English', () => {
+  assert.equal(parseUtterance('Call my daughter', ctx()).match?.contactId, 'preeti');
+  assert.equal(parseUtterance('call my son', ctx()).match?.contactId, 'rahul');
+  assert.equal(parseUtterance('I feel dizzy, help', ctx()).intent, 'SOS');
+  assert.equal(parseUtterance('stop', ctx('CONFIRMING_CALL')).intent, 'CANCEL');
+  assert.equal(parseUtterance('End call', ctx('IN_CALL')).intent, 'HANGUP');
+});
+
+test('no false SOS from neighbour words (पड़ोसी vs पडले)', () => {
+  assert.notEqual(parseUtterance('पड़ोसी को फ़ोन लगाओ', ctx()).intent, 'SOS');
+  assert.equal(parseUtterance('पड़ोसन को फ़ोन लगाओ', ctx()).match?.contactId, 'sunita');
 });

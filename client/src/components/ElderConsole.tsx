@@ -3,24 +3,8 @@ import { useA11y } from '../a11y';
 import { api, type SaathiSocket } from '../hooks/useSaathiSocket';
 import { useVoiceLoop } from '../hooks/useVoiceLoop';
 import { startWavRecording, type Recording } from '../lib/wavRecorder';
+import { LANGS, PACKS, renderSpeech, spokenName, uiLangOf } from '../i18n';
 import type { AppState, NluTrace, SttEngine } from '../types';
-
-const SAMPLE_COMMANDS: Array<{ text: string; hint: string }> = [
-  { text: 'Rahul beta ko phone lagao', hint: 'Starts the 5 s confirmation' },
-  { text: 'Ruko', hint: 'Cancels the countdown' },
-  { text: 'Preeti didi la call kar', hint: 'Marathi / Hinglish call' },
-  { text: 'Chakkar aa raha hai, madad', hint: 'Instant SOS' },
-  { text: 'Thik hai, dawai kha lungi', hint: 'Acknowledges caregiver page' },
-  { text: 'Phone rakho', hint: 'Hangs up a call' },
-];
-
-const PHASE_COPY: Record<AppState['phase'], { title: string; sub: string }> = {
-  IDLE: { title: 'Namaste 🙏', sub: 'Boliye: "Didi ko call karo"' },
-  CONFIRMING_CALL: { title: 'Call laga rahi hoon…', sub: "Rokne ke liye 'Ruko' bolein" },
-  AWAITING_DISAMBIGUATION: { title: 'Kise call karun?', sub: 'Pehla ya doosra?' },
-  IN_CALL: { title: 'Baat ho rahi hai', sub: "Band karne ke liye 'Phone rakho'" },
-  SOS_ACTIVE: { title: 'Madad aa rahi hai', sub: 'Ghabraiye mat. Parivaar ko alert bhej diya hai' },
-};
 
 function useNow(active: boolean) {
   const [now, setNow] = useState(Date.now());
@@ -59,12 +43,18 @@ const MicIcon = () => (
 
 export function ElderConsole({ socket, fullScreen = false }: { socket: SaathiSocket; fullScreen?: boolean }) {
   const { state, health, on } = socket;
-  const { settings } = useA11y();
+  const { settings, update } = useA11y();
+  const lang = uiLangOf(settings.lang);
+  const t = PACKS[lang];
   const [heard, setHeard] = useState('');
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
   const [wisprNote, setWisprNote] = useState<string | null>(null);
   const recRef = useRef<Recording | null>(null);
+
+  // Speech arrives as a stream. Render each one in this device's language at the moment it is spoken.
+  const ctxRef = useRef({ lang, contacts: state?.contacts ?? [] });
+  ctxRef.current = { lang, contacts: state?.contacts ?? [] };
 
   const sendUtterance = useCallback(async (text: string, source: SttEngine) => {
     setHeard(text);
@@ -78,12 +68,30 @@ export function ElderConsole({ socket, fullScreen = false }: { socket: SaathiSoc
   const voice = useVoiceLoop({
     lang: settings.lang,
     rate: settings.rate,
-    onFinalTranscript: (t) => void sendUtterance(t, 'browser-web-speech'),
+    onFinalTranscript: (txt) => void sendUtterance(txt, 'browser-web-speech'),
     onSpoken: (id) => void api.ttsEnd(id).catch(() => undefined),
   });
 
+  // Tell the household which language this elder device speaks, so family presets and reminders match.
+  // Reports only when *this* device's language changes (or on first connect). Reacting to the server's value
+  // would make two elder devices with different languages overwrite each other forever.
+  const connected = !!state;
+  const reportedLang = useRef<string | null>(null);
+  useEffect(() => {
+    if (!connected || reportedLang.current === lang) return;
+    reportedLang.current = lang;
+    void api.setNames({ elderLang: lang }).catch(() => undefined);
+  }, [lang, connected]);
+
   const { speak } = voice;
-  useEffect(() => on('speak', speak), [on, speak]);
+  useEffect(
+    () =>
+      on('speak', (s) => {
+        const { lang: l, contacts } = ctxRef.current;
+        speak({ ...s, text: renderSpeech(s, l, { contacts }) });
+      }),
+    [on, speak],
+  );
 
   // ---- Wispr Flow push-to-talk (only when the server has a key) ----------
   const wisprEnabled = health?.wispr.enabled ?? false;
@@ -107,9 +115,9 @@ export function ElderConsole({ socket, fullScreen = false }: { socket: SaathiSoc
     setBusy(true);
     try {
       const { base64, seconds } = await rec.stop();
-      if (seconds < 0.3) return setWisprNote('Bahut chhota tha. Button dabaye rakhiye aur boliye.');
+      if (seconds < 0.3) return setWisprNote(t.ui.tooShort);
       const res = await api.transcribe(base64, settings.lang);
-      setHeard(res.stt.text || '(kuch sunai nahi diya)');
+      setHeard(res.stt.text || t.ui.nothingHeard);
       setWisprNote(`Wispr Flow: ${res.stt.latencyMs}ms round trip${res.stt.providerMs ? `, ${res.stt.providerMs}ms server` : ''}`);
     } catch (e) {
       setWisprNote(`Wispr Flow unavailable (${(e as Error).message}). Browser voice still works.`);
@@ -124,24 +132,45 @@ export function ElderConsole({ socket, fullScreen = false }: { socket: SaathiSoc
   if (!state) {
     return (
       <div className="card elder" aria-busy>
-        <p className="phase-sub">Saathi se jud rahe hain…</p>
+        <p className="phase-sub">…</p>
       </div>
     );
   }
 
   const phase = state.phase;
-  const copy = PHASE_COPY[phase];
-  const countdownContact = state.countdown && state.contacts.find((c) => c.id === state.countdown!.contactId);
-  const callContact = state.activeCall && state.contacts.find((c) => c.id === state.activeCall!.contactId);
+  const copy = t.phase[phase];
+  const byId = (id?: string) => state.contacts.find((c) => c.id === id);
+  const countdownContact = byId(state.countdown?.contactId);
+  const callContact = byId(state.activeCall?.contactId);
   const deliveredPage = state.pages.find((p) => p.status === 'DELIVERED');
+  const pageFrom = deliveredPage ? (deliveredPage.fromContactId ? spokenName(byId(deliveredPage.fromContactId), lang) : deliveredPage.from) : '';
   const orbState = phase === 'SOS_ACTIVE' ? 'sos' : voice.speaking ? 'speaking' : voice.armed ? 'listening' : 'off';
-  const orbLabel = !voice.armed ? 'Saathi shuru karein' : voice.speaking ? 'Bol rahi hoon…' : voice.listening ? 'Sun rahi hoon…' : 'Taiyaar';
+  const orbLabel = !voice.armed ? t.ui.orbSetup : voice.speaking ? t.ui.orbSpeaking : voice.listening ? t.ui.orbListening : t.ui.orbReady;
 
   return (
-    <div className={`card elder ${fullScreen ? 'elder-full' : ''}`} data-phase={phase}>
+    <div className={`card elder deva ${fullScreen ? 'elder-full' : ''}`} data-phase={phase} lang={lang}>
+      <div className="seg lang-switch" role="group" aria-label={t.ui.language}>
+        {LANGS.map((l) => (
+          <button key={l.code} type="button" aria-pressed={settings.lang === l.code} onClick={() => update({ lang: l.code })} title={l.english}>
+            {l.label}
+          </button>
+        ))}
+      </div>
+
       <div>
         <h1 className="phase-title" aria-live="polite">{copy.title}</h1>
         <p className="phase-sub">{copy.sub}</p>
+      </div>
+
+      <div className="row" style={{ justifyContent: 'center' }} role="status" aria-live="polite">
+        {voice.handsFree ? (
+          <span className={`pill pill-wrap ${voice.speaking ? 'pill-caution' : 'pill-success'}`}>
+            <span className="dot" aria-hidden />
+            {voice.speaking ? t.ui.handsFreePaused : voice.listening ? t.ui.handsFreeOn : t.ui.handsFreeReconnecting}
+          </span>
+        ) : (
+          <span className="pill pill-wrap pill-caution">{t.ui.handsFreeSetup}</span>
+        )}
       </div>
 
       <div className="orb-wrap">
@@ -161,13 +190,15 @@ export function ElderConsole({ socket, fullScreen = false }: { socket: SaathiSoc
 
       {phase === 'CONFIRMING_CALL' && state.countdown && (
         <div className="countdown" role="alert">
-          <div className="small">{countdownContact?.name} ko call · {countdownContact?.phone}</div>
+          <div className="small">
+            {t.ui.calling(spokenName(countdownContact, lang))} · {countdownContact?.phone}
+          </div>
           <div className="countdown-num" aria-live="assertive">
             {state.countdown.started ? state.countdown.remaining : '…'}
           </div>
-          <div className="small">{state.countdown.started ? 'seconds' : 'Pehle sandesh sun lijiye'}</div>
+          <div className="small">{state.countdown.started ? t.ui.seconds : t.ui.listenFirst}</div>
           <button className="btn btn-caution btn-lg btn-block" onClick={() => void api.cancelCall()}>
-            ✋ Ruko (Cancel)
+            {t.ui.cancel}
           </button>
         </div>
       )}
@@ -175,17 +206,14 @@ export function ElderConsole({ socket, fullScreen = false }: { socket: SaathiSoc
       {phase === 'AWAITING_DISAMBIGUATION' && state.disambiguation && (
         <div className="countdown">
           <div className="row" style={{ justifyContent: 'center' }}>
-            {state.disambiguation.candidateIds.map((id, i) => {
-              const c = state.contacts.find((x) => x.id === id);
-              return (
-                <button key={id} className="btn btn-lg" onClick={() => void sendUtterance(i === 0 ? 'pehla' : 'doosra', 'tap-simulated')}>
-                  {i === 0 ? 'Pehla' : 'Doosra'}: {c?.name}
-                </button>
-              );
-            })}
+            {state.disambiguation.candidateIds.map((id, i) => (
+              <button key={id} className="btn btn-lg" onClick={() => void sendUtterance(i === 0 ? 'pehla' : 'doosra', 'tap-simulated')}>
+                {i === 0 ? t.ui.first : t.ui.second}: {spokenName(byId(id), lang)}
+              </button>
+            ))}
           </div>
           <button className="btn btn-block" style={{ marginTop: 12 }} onClick={() => void api.cancelCall()}>
-            Ruko (Cancel)
+            {t.ui.cancel}
           </button>
         </div>
       )}
@@ -193,41 +221,39 @@ export function ElderConsole({ socket, fullScreen = false }: { socket: SaathiSoc
       {phase === 'IN_CALL' && state.activeCall && (
         <div className="incall" role="status">
           <div className="small">Simulated call · {callContact?.phone}</div>
-          <div style={{ fontSize: '1.4rem', fontWeight: 800 }}>📞 {callContact?.name}</div>
+          <div style={{ fontSize: '1.4rem', fontWeight: 800 }}>📞 {spokenName(callContact, lang)}</div>
           <div className="incall-timer">{mmss(now - state.activeCall.startedAt)}</div>
           <button className="btn btn-sos btn-lg btn-block" onClick={() => void api.hangUp()}>
-            Phone rakho (End call)
+            {t.ui.endCall}
           </button>
         </div>
       )}
 
       {phase === 'SOS_ACTIVE' && state.sos && (
         <div className="sos-screen" role="alert">
-          <h2>🚨 Emergency alert bheja gaya</h2>
-          <p>
-            {state.sos.acknowledgedAt ? `${state.sos.acknowledgedBy} ne dekh liya hai` : 'Parivaar ko abhi suchit kiya ja raha hai…'}
-          </p>
-          <p className="small">Triggered by: “{state.sos.utterance}”</p>
+          <h2>{t.ui.sosTitle}</h2>
+          <p>{state.sos.acknowledgedAt ? t.ui.sosSeen(state.sos.acknowledgedBy ?? '') : t.ui.sosNotifying(state.caretakerName)}</p>
+          <p className="small">“{state.sos.utterance}”</p>
         </div>
       )}
 
       {deliveredPage && phase === 'IDLE' && (
         <div className="page-card" role="status">
-          <span className="caption-label">💌 {deliveredPage.from} ka sandesh</span>
+          <span className="caption-label">{t.ui.messageFrom(pageFrom)}</span>
           <p>{deliveredPage.text}</p>
           <button className="btn btn-primary btn-lg btn-block" onClick={() => void api.ackPage(deliveredPage.id)}>
-            👍 Thik hai / Haan beta
+            {t.ui.ack}
           </button>
         </div>
       )}
 
       <div className="caption" data-kind={voice.caption?.kind} aria-live="polite">
-        <span className="caption-label">Saathi bol rahi hai</span>
-        {voice.caption?.text ?? 'Namaste! Main aapki Saathi hoon. Shuru karne ke liye upar gola dabaiye.'}
+        <span className="caption-label">{t.ui.captionLabel}</span>
+        {voice.caption?.text ?? (voice.handsFree ? t.ui.captionReady : t.ui.captionWelcome)}
       </div>
 
       <div className="heard" aria-live="polite">
-        {voice.interim ? `… ${voice.interim}` : heard ? `Aapne kaha: “${heard}”` : ''}
+        {voice.interim ? `… ${voice.interim}` : heard ? `${t.ui.youSaid}: “${heard}”` : ''}
       </div>
 
       {state.lastTrace && <TracePill trace={state.lastTrace} contacts={state.contacts} />}
@@ -243,7 +269,7 @@ export function ElderConsole({ socket, fullScreen = false }: { socket: SaathiSoc
             onPointerLeave={() => recording && void stopPtt()}
             disabled={busy}
           >
-            {busy ? 'Wispr Flow samajh raha hai…' : recording ? '🔴 Bol rahe hain… chhodiye' : '🎙️ Dabaiye aur boliye (Wispr Flow)'}
+            {busy ? t.ui.wisprBusy : recording ? t.ui.wisprRecording : t.ui.wisprIdle}
           </button>
           {wisprNote && <p className="small muted" style={{ textAlign: 'center', margin: 0 }}>{wisprNote}</p>}
         </div>
@@ -251,14 +277,14 @@ export function ElderConsole({ socket, fullScreen = false }: { socket: SaathiSoc
 
       {phase !== 'SOS_ACTIVE' && (
         <button className="btn btn-sos btn-lg sos-fab" onClick={() => void api.sos('SOS button tapped on bedside screen')}>
-          🚨 Madad (SOS)
+          {t.ui.sos}
         </button>
       )}
 
       <div>
-        <p className="pane-label">Sample voice commands (tap to simulate speech)</p>
+        <p className="pane-label">{t.ui.chips}</p>
         <div className="chip-row">
-          {SAMPLE_COMMANDS.map((c) => (
+          {t.samples.map((c) => (
             <button key={c.text} className="chip" title={c.hint} onClick={() => void sendUtterance(c.text, 'tap-simulated')}>
               “{c.text}”
               <span className="small muted" style={{ display: 'block' }}>{c.hint}</span>

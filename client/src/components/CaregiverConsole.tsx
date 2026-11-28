@@ -1,66 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { api, type SaathiSocket } from '../hooks/useSaathiSocket';
+import { useAlarm } from '../hooks/useAlarm';
+import { FAMILY_PRESETS, LANG_LABEL } from '../i18n';
 import { getRecognitionCtor } from '../lib/speechTypes';
 import { useA11y } from '../a11y';
-import type { AppState, CaregiverPage, Contact, ElderPhoneStatus, NluTrace } from '../types';
+import type { AppState, CaregiverPage, CareTask, Contact, ElderPhoneStatus, NluTrace, UiLang } from '../types';
 
-const PRESETS = [
-  'Maa, apna phone unmute karo, main 5 min mein call kar rahi hoon',
-  'Subah ki dawai kha lena',
-  'Khana kha liya? Main shaam ko aaungi',
-  'Paani peete rehna, aaj garmi bahut hai',
-];
-
-// ---------------------------------------------------------------------------
-// SOS alarm: Web Audio two-tone chime that repeats until acknowledged.
-// ---------------------------------------------------------------------------
-
-function useAlarm(active: boolean) {
-  const ctxRef = useRef<AudioContext | null>(null);
-  const [needsGesture, setNeedsGesture] = useState(false);
-
-  // Browsers keep audio locked until a user gesture, so unlock on the first tap anywhere.
-  useEffect(() => {
-    const unlock = () => {
-      ctxRef.current ??= new AudioContext();
-      void ctxRef.current.resume().then(() => setNeedsGesture(false));
-    };
-    window.addEventListener('pointerdown', unlock);
-    return () => window.removeEventListener('pointerdown', unlock);
-  }, []);
-
-  useEffect(() => {
-    if (!active) return;
-    ctxRef.current ??= new AudioContext();
-    const ctx = ctxRef.current;
-    if (ctx.state === 'suspended') {
-      setNeedsGesture(true);
-      void ctx.resume().then(() => setNeedsGesture(false)).catch(() => undefined);
-    }
-    const ring = () => {
-      if (ctx.state !== 'running') return;
-      const t = ctx.currentTime;
-      [880, 660, 880, 660].forEach((f, i) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.value = f;
-        gain.gain.setValueAtTime(0, t + i * 0.28);
-        gain.gain.linearRampToValueAtTime(0.35, t + i * 0.28 + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + i * 0.28 + 0.26);
-        osc.connect(gain).connect(ctx.destination);
-        osc.start(t + i * 0.28);
-        osc.stop(t + i * 0.28 + 0.27);
-      });
-      navigator.vibrate?.([200, 100, 200]);
-    };
-    ring();
-    const id = window.setInterval(ring, 2400);
-    return () => window.clearInterval(id);
-  }, [active]);
-
-  return needsGesture;
-}
 
 // ---------------------------------------------------------------------------
 // Sub-panels
@@ -72,11 +17,11 @@ const PHONE_COPY: Record<ElderPhoneStatus, string> = {
   NORMAL: 'Ringer on',
 };
 
-function PhoneStatus({ status }: { status: ElderPhoneStatus }) {
+function PhoneStatus({ status, elderName }: { status: ElderPhoneStatus; elderName: string }) {
   const next: ElderPhoneStatus = status === 'NORMAL' ? 'SILENT' : status === 'SILENT' ? 'UNREACHABLE' : 'NORMAL';
   return (
     <div className="phone-status" data-status={status} role="status">
-      <span>📵 Maa's Mobile: <b>{PHONE_COPY[status]}</b></span>
+      <span>📵 {elderName}'s mobile: <b>{PHONE_COPY[status]}</b></span>
       {status !== 'NORMAL' && <span className="route-arrow">→ Routing via SaathiVoice Bedside Speaker 🔊</span>}
       <button className="btn btn-ghost small" style={{ marginLeft: 'auto', minHeight: 44 }} onClick={() => void api.setElderPhone(next)}>
         Simulate: {PHONE_COPY[next]}
@@ -91,7 +36,7 @@ function PageStatusPill({ page }: { page: CaregiverPage }) {
   return <span className={`pill ${cls}`}>{label}</span>;
 }
 
-function Pager({ pages, from }: { pages: CaregiverPage[]; from: string }) {
+function Pager({ pages, from, elderName, elderLang }: { pages: CaregiverPage[]; from: string; elderName: string; elderLang: UiLang }) {
   const [text, setText] = useState('');
   const [dictating, setDictating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -127,9 +72,9 @@ function Pager({ pages, from }: { pages: CaregiverPage[]; from: string }) {
   return (
     <div className="card">
       <h2>📣 Page the bedside speaker</h2>
-      <p className="small muted" style={{ marginTop: -6 }}>Spoken aloud the moment Saathi is idle. Works even when Maa's phone is on silent.</p>
+      <p className="small muted" style={{ marginTop: -6 }}>Spoken aloud the moment Saathi is idle. Works even when {elderName}'s phone is on silent. {elderName}'s device speaks <b>{LANG_LABEL[elderLang]}</b>, so write in that language for the most natural voice.</p>
       <div className="chip-row" style={{ marginBottom: 12 }}>
-        {PRESETS.map((p) => (
+        {FAMILY_PRESETS[elderLang].map((p) => (
           <button key={p} className="chip" onClick={() => void send(p)}>{p}</button>
         ))}
       </div>
@@ -141,7 +86,7 @@ function Pager({ pages, from }: { pages: CaregiverPage[]; from: string }) {
         className="stack"
       >
         <label className="sr-only" htmlFor="page-text">Custom message</label>
-        <textarea id="page-text" className="field" maxLength={240} placeholder="Apna sandesh likhiye… (e.g. Maa, BP ki goli le lo)" value={text} onChange={(e) => setText(e.target.value)} />
+        <textarea id="page-text" className="field" maxLength={240} placeholder="अपना संदेश लिखिए… (e.g. बीपी की गोली ले लीजिए)" value={text} onChange={(e) => setText(e.target.value)} />
         <div className="row">
           <button type="submit" className="btn btn-primary" disabled={!text.trim()}>Send page</button>
           {Rec && (
@@ -176,7 +121,7 @@ function ContactRow({ contact }: { contact: Contact }) {
     <li className="contact">
       <div className="row spread">
         <div>
-          <b>{contact.name}</b> <span className="small muted">· {contact.relation} · {contact.phone}</span>
+          <b>{contact.name}</b> {contact.spoken && <span className="deva muted">({contact.spoken})</span>} <span className="small muted">· {contact.relation} · {contact.phone}</span>
         </div>
         <button className="btn btn-ghost small" style={{ minHeight: 44 }} onClick={() => confirm(`Remove ${contact.name}?`) && void api.removeContact(contact.id)} aria-label={`Remove ${contact.name}`}>
           Remove
@@ -207,7 +152,7 @@ function ContactRow({ contact }: { contact: Contact }) {
 }
 
 function Contacts({ contacts }: { contacts: Contact[] }) {
-  const [form, setForm] = useState({ name: '', relation: '', phone: '', aliases: '' });
+  const [form, setForm] = useState({ name: '', spoken: '', relation: '', phone: '', aliases: '' });
   const [error, setError] = useState<string | null>(null);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -218,8 +163,9 @@ function Contacts({ contacts }: { contacts: Contact[] }) {
         relation: form.relation || 'Family',
         phone: form.phone || '—',
         aliases: form.aliases.split(',').map((a) => a.trim()).filter(Boolean),
+        spoken: form.spoken.trim() || undefined,
       });
-      setForm({ name: '', relation: '', phone: '', aliases: '' });
+      setForm({ name: '', spoken: '', relation: '', phone: '', aliases: '' });
     } catch (err) {
       setError((err as Error).message);
     }
@@ -231,12 +177,13 @@ function Contacts({ contacts }: { contacts: Contact[] }) {
       <details style={{ marginTop: 10 }}>
         <summary style={{ cursor: 'pointer', fontWeight: 600, minHeight: 44, display: 'flex', alignItems: 'center' }}>+ Add contact</summary>
         <form onSubmit={submit} className="stack" style={{ marginTop: 8 }}>
-          <input className="field" required placeholder="Name (e.g. Rahul Mama)" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+          <input className="field" required placeholder="Name (e.g. Neha Beti)" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+          <input className="field deva" placeholder="How Saathi should say it (Devanagari, e.g. नेहा बेटी)" value={form.spoken} onChange={(e) => setForm({ ...form, spoken: e.target.value })} />
           <div className="row">
             <input className="field" style={{ flex: 1 }} placeholder="Relation" value={form.relation} onChange={(e) => setForm({ ...form, relation: e.target.value })} />
             <input className="field" style={{ flex: 1 }} placeholder="+91 …" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
           </div>
-          <input className="field" placeholder="Aliases, comma separated (mama, मामा)" value={form.aliases} onChange={(e) => setForm({ ...form, aliases: e.target.value })} />
+          <input className="field" placeholder="What the elder calls them, comma separated (beti, chhoti, नेहा)" value={form.aliases} onChange={(e) => setForm({ ...form, aliases: e.target.value })} />
           <div className="row">
             <button className="btn btn-primary" type="submit">Save contact</button>
             {error && <span className="small" style={{ color: 'var(--sos)' }}>{error}</span>}
@@ -292,6 +239,56 @@ function EventLogPanel({ events }: { events: AppState['events'] }) {
   );
 }
 
+function CareSummary({ tasks, caretakerName }: { tasks: CareTask[]; caretakerName: string }) {
+  const done = tasks.filter((t) => t.doneAt).length;
+  return (
+    <div className="card">
+      <div className="row spread">
+        <h2 style={{ margin: 0 }}>🗓️ Today's care at home</h2>
+        <span className={`pill ${done === tasks.length ? 'pill-success' : 'pill-brand'}`}>{done}/{tasks.length} done</span>
+      </div>
+      <p className="small muted" style={{ margin: '4px 0 8px' }}>Updated live by {caretakerName} (caretaker).</p>
+      <div className="chip-row" style={{ gap: 6 }}>
+        {tasks.map((t) => (
+          <span key={t.id} className={`pill ${t.doneAt ? 'pill-success' : ''}`} title={t.doneAt ? `Done by ${t.doneBy}` : 'Pending'}>
+            {t.doneAt ? '✓' : '○'} {t.time} {t.label}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function NamesSettings({ elderName, caretakerName }: { elderName: string; caretakerName: string }) {
+  const [elder, setElder] = useState(elderName);
+  const [caretaker, setCaretaker] = useState(caretakerName);
+  useEffect(() => setElder(elderName), [elderName]);
+  useEffect(() => setCaretaker(caretakerName), [caretakerName]);
+  return (
+    <details className="card">
+      <summary style={{ cursor: 'pointer', fontWeight: 700, minHeight: 44, display: 'flex', alignItems: 'center' }}>⚙️ Household: who is who</summary>
+      <form
+        className="stack"
+        style={{ marginTop: 8 }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void api.setNames({ elderName: elder, caretakerName: caretaker });
+        }}
+      >
+        <label className="small">
+          What the family calls the elder (Maa, Papa, Dadaji, Nani…)
+          <input className="field" value={elder} onChange={(e) => setElder(e.target.value)} maxLength={40} />
+        </label>
+        <label className="small">
+          Caretaker at home
+          <input className="field" value={caretaker} onChange={(e) => setCaretaker(e.target.value)} maxLength={40} />
+        </label>
+        <button className="btn btn-primary" type="submit">Save</button>
+      </form>
+    </details>
+  );
+}
+
 // ---------------------------------------------------------------------------
 
 export function CaregiverConsole({ socket }: { socket: SaathiSocket }) {
@@ -301,29 +298,38 @@ export function CaregiverConsole({ socket }: { socket: SaathiSocket }) {
 
   if (!state) return <div className="card">Connecting…</div>;
   const primary = state.contacts[0]?.name ?? 'Family';
+  const { elderName, caretakerName } = state;
   const presence = state.presence;
+  const lastSos = state.sos?.acknowledgedAt && state.phase !== 'SOS_ACTIVE' ? state.sos : undefined;
 
   return (
     <div className="caregiver">
       {sosActive && state.sos && (
         <div className="alarm" role="alert">
           <div>
-            <h2>🚨 SOS from Maa · {new Date(state.sos.triggeredAt).toLocaleTimeString()}</h2>
+            <h2>🚨 SOS from {elderName} · {new Date(state.sos.triggeredAt).toLocaleTimeString()}</h2>
             <div>“{state.sos.utterance}”</div>
+            <div className="small">{caretakerName} (caretaker) has been alerted too.</div>
             {needsGesture && <div className="small">Tap anywhere to enable the alarm sound</div>}
           </div>
-          <button className="btn btn-lg" onClick={() => void api.ackSos(primary)}>Acknowledge & call back</button>
+          <button className="btn btn-lg" onClick={() => void api.ackSos('caregiver', primary)}>Acknowledge & call back</button>
+        </div>
+      )}
+      {lastSos && (
+        <div className="phone-status" data-status="NORMAL" role="status">
+          ✅ SOS at {new Date(lastSos.triggeredAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} answered by {lastSos.acknowledgedBy}
+          {lastSos.acknowledgedRole === 'caretaker' ? ' (caretaker, at home)' : ''}
         </div>
       )}
 
-      <PhoneStatus status={state.elderPhone} />
+      <PhoneStatus status={state.elderPhone} elderName={elderName} />
 
       <div className="card">
         <div className="row spread">
           <div>
-            <h2 style={{ marginBottom: 4 }}>Maa's Saathi · {state.phase.replace(/_/g, ' ')}</h2>
+            <h2 style={{ marginBottom: 4 }}>{elderName}'s Saathi · {state.phase.replace(/_/g, ' ')}</h2>
             <span className="small muted">
-              Devices online: bedside {presence.elder + presence.judge} · caregivers {presence.caregiver + presence.judge} · ESP32 {presence.esp32}
+              Online: bedside {presence.elder + presence.judge} · caretaker {presence.caretaker + presence.judge} · family {presence.caregiver + presence.judge} · ESP32 {presence.esp32}
             </span>
           </div>
           <div className="row">
@@ -333,9 +339,11 @@ export function CaregiverConsole({ socket }: { socket: SaathiSocket }) {
         </div>
       </div>
 
-      <Pager pages={state.pages} from={primary} />
+      <Pager pages={state.pages} from={primary} elderName={elderName} elderLang={state.elderLang} />
+      <CareSummary tasks={state.careTasks} caretakerName={caretakerName} />
       <EnginePanel trace={state.lastTrace} health={health} />
       <Contacts contacts={state.contacts} />
+      <NamesSettings elderName={elderName} caretakerName={caretakerName} />
       <EventLogPanel events={state.events} />
     </div>
   );

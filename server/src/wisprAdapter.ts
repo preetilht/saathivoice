@@ -140,5 +140,5 @@ export class WisprAdapter {
 /** Maps a BCP-47 UI language ("mr-IN") to the Wispr language hint list. Hinglish is common, so English always rides along. */
 export function wisprLanguagesFor(uiLang: string | undefined): string[] {
   const primary = (uiLang ?? 'hi-IN').split('-')[0].toLowerCase();
-  return [...new Set([primary === 'mr' ? 'mr' : 'hi', 'en'])];
+  return [...new Set([['hi', 'mr', 'kn'].includes(primary) ? primary : 'hi', 'en'])];
 }

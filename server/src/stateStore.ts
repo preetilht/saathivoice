@@ -18,15 +18,20 @@ import type {
   AppState,
   CaregiverPage,
   Contact,
+  CareTask,
   ElderPhoneStatus,
   EventLevel,
   EventLog,
   NluTrace,
   Presence,
+  ResponderRole,
   SosState,
   Speech,
+  SpeechKey,
   SpeechKind,
+  SpeechParams,
   SttEngine,
+  UiLang,
 } from './types.js';
 
 export const COUNTDOWN_SECONDS = 5;
@@ -34,35 +39,66 @@ const TTS_FALLBACK_MS = 9_000;
 const MAX_EVENTS = 60;
 const MAX_PAGES = 30;
 
+// Named the way an elder actually speaks: their children are "beta"/"beti" or just a name,
+// grandchildren are "poti"/"natin"/"naat". `spoken` is what Saathi says aloud (Devanagari, natural TTS).
 export const SEED_CONTACTS: Contact[] = [
   {
     id: 'preeti',
-    name: 'Preeti Didi',
-    relation: 'Daughter',
+    name: 'Preeti Beti',
+    spoken: 'प्रीति बेटी',
+    spokenBy: { mr: 'प्रीती', kn: 'ಪ್ರೀತಿ', en: 'Preeti' },
+    relation: 'Daughter / Granddaughter',
     phone: '+91 98201 11223',
-    aliases: ['didi', 'badi beti', 'preeti', 'preeti didi', 'दीदी', 'बड़ी बेटी', 'प्रीति'],
+    aliases: [
+      'preeti', 'preeti beti', 'beti', 'badi beti', 'प्रीति', 'बेटी', 'बड़ी बेटी',
+      // Grandparent → granddaughter: poti (son's daughter), natin (Hindi) / naat (Marathi) (daughter's daughter).
+      'poti', 'natin', 'naat', 'granddaughter', 'पोती', 'नातिन', 'नात',
+      // Marathi: mulgi / lek (daughter). Kannada: magalu (daughter), mommagalu (granddaughter). English.
+      'mulgi', 'lek', 'प्रीती', 'मुलगी', 'लेक', 'magalu', 'mommagalu', 'ಪ್ರೀತಿ', 'ಮಗಳು', 'ಮೊಮ್ಮಗಳು', 'daughter',
+    ],
   },
   {
     id: 'rahul',
     name: 'Rahul Beta',
+    spoken: 'राहुल बेटा',
+    spokenBy: { mr: 'राहुल', kn: 'ರಾಹುಲ್', en: 'Rahul' },
     relation: 'Son',
     phone: '+91 98112 33445',
-    aliases: ['beta', 'rahul', 'rahul beta', 'बेटा', 'राहुल'],
+    aliases: [
+      'rahul', 'rahul beta', 'beta', 'chhota beta', 'राहुल', 'बेटा', 'छोटा बेटा',
+      'mulga', 'मुलगा', 'maga', 'ರಾಹುಲ್', 'ಮಗ', 'son',
+    ],
   },
   {
     id: 'sharma',
     name: 'Dr. Sharma',
+    spoken: 'डॉक्टर शर्मा',
+    spokenBy: { mr: 'डॉक्टर शर्मा', kn: 'ಡಾಕ್ಟರ್ ಶರ್ಮಾ', en: 'Doctor Sharma' },
     relation: 'Family Doctor',
     phone: '+91 98330 55667',
-    aliases: ['doctor', 'dr sharma', 'dawai', 'डॉक्टर', 'शर्मा'],
+    aliases: ['doctor', 'dr sharma', 'doctor sahab', 'dawai', 'डॉक्टर', 'शर्मा', 'ಡಾಕ್ಟರ್', 'ಶರ್ಮಾ'],
   },
   {
     id: 'sunita',
-    name: 'Sunita Padosi',
-    relation: 'Next-Door Neighbor',
+    name: 'Sunita (Padosan)',
+    spoken: 'सुनीता',
+    spokenBy: { mr: 'सुनीता', kn: 'ಸುನೀತಾ', en: 'Sunita' },
+    relation: 'Next-Door Neighbour',
     phone: '+91 98204 77889',
-    aliases: ['padosi', 'neighbor', 'sunita', 'पड़ोसी', 'सुनीता'],
+    aliases: [
+      'sunita', 'padosan', 'padosi', 'neighbour', 'neighbor', 'सुनीता', 'पड़ोसन', 'पड़ोसी',
+      'shejari', 'शेजारी', 'ಸುನೀತಾ', 'ಪಕ್ಕದಮನೆ', 'pakkadmane',
+    ],
   },
+];
+
+export const SEED_TASKS: CareTask[] = [
+  { id: 'morning-meds', label: 'Subah ki dawai (BP + sugar)', spoken: 'सुबह की दवाई', spokenBy: { mr: 'सकाळच्या औषधा', kn: 'ಬೆಳಗಿನ ಮಾತ್ರೆ', en: 'your morning medicine' }, time: '08:00' },
+  { id: 'breakfast', label: 'Nashta', spoken: 'नाश्ते', spokenBy: { mr: 'नाश्त्या', kn: 'ತಿಂಡಿ', en: 'breakfast' }, time: '09:00' },
+  { id: 'walk', label: '10 min walk / stretching', spoken: 'थोड़ा टहलने', spokenBy: { mr: 'थोडं फिरण्या', kn: 'ಸ್ವಲ್ಪ ನಡಿಗೆ', en: 'a short walk' }, time: '11:00' },
+  { id: 'lunch', label: 'Dopahar ka khana', spoken: 'दोपहर के खाने', spokenBy: { mr: 'दुपारच्या जेवणा', kn: 'ಮಧ್ಯಾಹ್ನದ ಊಟ', en: 'lunch' }, time: '13:30' },
+  { id: 'evening-meds', label: 'Shaam ki dawai', spoken: 'शाम की दवाई', spokenBy: { mr: 'संध्याकाळच्या औषधा', kn: 'ಸಂಜೆಯ ಮಾತ್ರೆ', en: 'your evening medicine' }, time: '19:00' },
+  { id: 'bp-check', label: 'BP check', spoken: 'बीपी चेक करने', spokenBy: { mr: 'बीपी तपासण्या', kn: 'ಬಿಪಿ ಪರೀಕ್ಷೆ', en: 'your BP check' }, time: '20:00' },
 ];
 
 export interface StoreEvents {
@@ -88,9 +124,13 @@ export class SaathiStore extends EventEmitter<StoreEvents> {
       phase: 'IDLE',
       contacts: structuredClone(seed),
       pages: [],
+      careTasks: structuredClone(SEED_TASKS),
+      elderName: 'Maa',
+      caretakerName: 'Kamla',
+      elderLang: 'hi',
       elderPhone: 'SILENT',
       events: [],
-      presence: { elder: 0, caregiver: 0, judge: 0, esp32: 0 },
+      presence: { elder: 0, caretaker: 0, caregiver: 0, judge: 0, esp32: 0 },
     };
   }
 
@@ -100,6 +140,11 @@ export class SaathiStore extends EventEmitter<StoreEvents> {
 
   contact(id: string): Contact | undefined {
     return this.state.contacts.find((c) => c.id === id);
+  }
+
+  /** The name Saathi says aloud. */
+  private spoken(c: Contact): string {
+    return c.spoken?.trim() || c.name;
   }
 
   /** Every alias and name, sent to Wispr as dictionary_context. */
@@ -145,25 +190,26 @@ export class SaathiStore extends EventEmitter<StoreEvents> {
         const ids = trace.candidates!.map((c) => c.contactId);
         s.phase = 'AWAITING_DISAMBIGUATION';
         s.disambiguation = { candidateIds: ids };
-        const [a, b] = ids.map((id) => this.contact(id)!.name);
-        this.speak(`Kise call karun? Pehla, ${a}. Ya doosra, ${b}?`, 'confirm');
+        const [a, b] = ids.map((id) => this.spoken(this.contact(id)!));
+        this.speak('DISAMBIGUATE', { contactIds: ids }, `किसे फ़ोन लगाऊँ? पहला, ${a}। या दूसरा, ${b}?`, 'confirm');
         this.log('DISAMBIGUATE', `Asked: ${a} or ${b}`, 'warn');
         break;
       }
       case 'CALL_NO_MATCH':
-        this.speak(`Maaf kijiye, yeh naam nahi mila. Aap ${this.nameList()} ko call kar sakte hain.`, 'info');
+        this.speak('NO_MATCH', { contactIds: s.contacts.map((c) => c.id) }, `माफ़ कीजिए, यह नाम नहीं मिला। आप ${this.nameList()} को फ़ोन लगा सकते हैं।`, 'info');
         break;
       case 'ACK_PAGE':
         this.acknowledgePage(this.deliveredPage()!.id, text);
         break;
       case 'SMALLTALK':
-        this.speak('Ji, main yahin hoon.', 'info');
+        this.speak('SMALLTALK', {}, 'जी, मैं यहीं हूँ।', 'info');
         break;
       case 'UNKNOWN':
         if (s.phase === 'IDLE') {
-          this.speak(`Samajh nahi aaya. Boliye, jaise: ${this.state.contacts[0]?.name ?? 'didi'} ko call karo.`, 'info');
+          const example = this.state.contacts[0] ? this.spoken(this.state.contacts[0]) : 'बेटी';
+          this.speak('UNKNOWN', { contactId: this.state.contacts[0]?.id }, `माफ़ कीजिए, समझ नहीं आया। ऐसे बोलिए: ${example} को फ़ोन लगाओ।`, 'info');
         } else if (s.phase === 'AWAITING_DISAMBIGUATION') {
-          this.speak('Pehla ya doosra? Ya cancel ke liye ruko boliye.', 'confirm');
+          this.speak('DISAMBIG_RETRY', {}, 'पहला या दूसरा? या रोकने के लिए "रुको" बोलिए।', 'confirm');
         }
         break;
     }
@@ -182,7 +228,7 @@ export class SaathiStore extends EventEmitter<StoreEvents> {
     this.state.phase = 'CONFIRMING_CALL';
     this.state.disambiguation = undefined;
     this.state.countdown = { contactId, remaining: COUNTDOWN_SECONDS, started: false };
-    const speech = this.speak(`${contact.name} ko call laga rahi hoon. Cancel karne ke liye 'Ruko' bolein.`, 'confirm', true);
+    const speech = this.speak('CALL_CONFIRM', { contactId }, `${this.spoken(contact)} को फ़ोन लगा रही हूँ। रोकना हो तो "रुको" बोलिए।`, 'confirm', true);
     this.pendingPromptId = speech.id;
     this.ttsFallbackTimer = setTimeout(() => this.startCountdown(), TTS_FALLBACK_MS);
     this.log('CALL_CONFIRMING', `Confirming call to ${contact.name} (${contact.phone})`, 'warn');
@@ -216,7 +262,7 @@ export class SaathiStore extends EventEmitter<StoreEvents> {
     if (!contact) return this.toIdle();
     this.state.phase = 'IN_CALL';
     this.state.activeCall = { contactId, startedAt: Date.now() };
-    this.speak(`${contact.name} se baat ho rahi hai. Call band karne ke liye 'Phone rakho' bolein.`, 'call');
+    this.speak('CALL_CONNECTED', { contactId }, `${this.spoken(contact)} से बात हो रही है। फ़ोन रखना हो तो "फ़ोन रखो" बोलिए।`, 'call');
     this.log('CALL_CONNECTED', `Simulated call connected to ${contact.name} ${contact.phone}`, 'success');
     this.emitState();
   }
@@ -224,7 +270,7 @@ export class SaathiStore extends EventEmitter<StoreEvents> {
   cancelCall(by: 'voice' | 'tap') {
     if (this.state.phase !== 'CONFIRMING_CALL' && this.state.phase !== 'AWAITING_DISAMBIGUATION') return;
     const name = this.state.countdown ? this.contact(this.state.countdown.contactId)?.name : undefined;
-    this.speak('Thik hai, call cancel kar diya hai.', 'info', true);
+    this.speak('CALL_CANCELLED', {}, 'ठीक है, फ़ोन नहीं लगाया।', 'info', true);
     this.log('CALL_CANCELLED', `Call${name ? ` to ${name}` : ''} cancelled by ${by}`, 'info');
     this.toIdle();
   }
@@ -233,7 +279,7 @@ export class SaathiStore extends EventEmitter<StoreEvents> {
     if (this.state.phase !== 'IN_CALL' || !this.state.activeCall) return;
     const { contactId, startedAt } = this.state.activeCall;
     const secs = Math.round((Date.now() - startedAt) / 1000);
-    this.speak('Call band ho gaya.', 'info', true);
+    this.speak('CALL_ENDED', {}, 'ठीक है, फ़ोन रख दिया।', 'info', true);
     this.log('CALL_ENDED', `Call with ${this.contact(contactId)?.name} ended by ${by} after ${secs}s`, 'info');
     this.toIdle();
   }
@@ -250,18 +296,39 @@ export class SaathiStore extends EventEmitter<StoreEvents> {
     this.state.disambiguation = undefined;
     this.state.phase = 'SOS_ACTIVE';
     if (!repeat || !this.state.sos) this.state.sos = { triggeredAt: Date.now(), utterance };
-    const primary = this.state.contacts[0]?.name ?? 'parivaar';
-    this.speak(`Ghabraiye mat, main abhi ${primary} aur sabhi ko emergency alert bhej rahi hoon.`, 'sos', true);
-    this.log('SOS_ALERT', `${repeat ? 'Repeat ' : ''}SOS: "${utterance}". Alert sent to all caregivers`, 'alert');
+    const primary = this.state.contacts[0] ? this.spoken(this.state.contacts[0]) : 'परिवार';
+    this.speak(
+      'SOS',
+      { who: this.state.caretakerName, contactId: this.state.contacts[0]?.id },
+      `घबराइए मत। मैं अभी ${this.state.caretakerName} और ${primary} को खबर कर रही हूँ। मदद आ रही है।`,
+      'sos',
+      true,
+    );
+    this.log('SOS_ALERT', `${repeat ? 'Repeat ' : ''}SOS: "${utterance}". Alert sent to caretaker and family`, 'alert');
     this.emit('sos', this.state.sos);
     this.emitState();
   }
 
-  acknowledgeSos(by: string) {
+  /**
+   * Caretaker (in the house) says "I'm coming"; caregiver (family, away) says "calling you now".
+   * Either one closes the alert for everyone and the elder hears who is responding.
+   */
+  acknowledgeSos(role: ResponderRole, by?: string) {
     if (this.state.phase !== 'SOS_ACTIVE' || !this.state.sos) return;
-    this.state.sos = { ...this.state.sos, acknowledgedAt: Date.now(), acknowledgedBy: by };
-    this.speak(`${by} ne aapka alert dekh liya hai. Woh abhi aapko call kar rahi hain. Aap akele nahi hain.`, 'sos', true);
-    this.log('SOS_ACKNOWLEDGED', `${by} acknowledged the SOS and is calling back`, 'success');
+    const who = by?.trim() || (role === 'caretaker' ? this.state.caretakerName : this.state.contacts[0]?.name ?? 'Family');
+    this.state.sos = { ...this.state.sos, acknowledgedAt: Date.now(), acknowledgedBy: who, acknowledgedRole: role };
+    const spokenWho = role === 'caregiver' && this.state.contacts[0] && who === this.state.contacts[0].name ? this.spoken(this.state.contacts[0]) : who;
+    const fromContact = role === 'caregiver' ? this.state.contacts.find((c) => c.name === who) : undefined;
+    this.speak(
+      role === 'caretaker' ? 'SOS_ACK_CARETAKER' : 'SOS_ACK_CAREGIVER',
+      { who, contactId: fromContact?.id },
+      role === 'caretaker'
+        ? `${spokenWho} आपके पास आ रही हैं। घबराइए मत, आप अकेले नहीं हैं।`
+        : `${spokenWho} ने आपका संदेश देख लिया है। वो अभी आपको फ़ोन कर रहे हैं। आप अकेले नहीं हैं।`,
+      'sos',
+      true,
+    );
+    this.log('SOS_ACKNOWLEDGED', role === 'caretaker' ? `${who} (caretaker) is attending to ${this.state.elderName} now` : `${who} acknowledged the SOS and is calling back`, 'success');
     this.toIdle();
   }
 
@@ -269,8 +336,11 @@ export class SaathiStore extends EventEmitter<StoreEvents> {
   // Caregiver paging (works around "Mom's phone is on silent")
   // -------------------------------------------------------------------------
 
-  queuePage(text: string, from: string): CaregiverPage {
-    const page: CaregiverPage = { id: randomUUID(), text, from, status: 'QUEUED', createdAt: Date.now() };
+  queuePage(text: string, fromRaw: string): CaregiverPage {
+    // Speak the sender the way the elder knows them ("प्रीति बेटी", not "Preeti Beti" read by a Hindi voice).
+    const sender = this.state.contacts.find((c) => c.name === fromRaw || c.spoken === fromRaw);
+    const from = sender ? this.spoken(sender) : fromRaw;
+    const page: CaregiverPage = { id: randomUUID(), text, from, fromContactId: sender?.id, status: 'QUEUED', createdAt: Date.now() };
     this.state.pages = [page, ...this.state.pages].slice(0, MAX_PAGES);
     this.log('CAREGIVER_PAGE', `${from} paged the bedside speaker: "${text}"`, 'info');
     this.deliverNextPage();
@@ -289,7 +359,7 @@ export class SaathiStore extends EventEmitter<StoreEvents> {
     if (!next) return;
     next.status = 'DELIVERED';
     next.deliveredAt = Date.now();
-    this.speak(`${next.from} ka sandesh: ${next.text}. Jawab ke liye 'Thik hai' bolein.`, 'page');
+    this.speak('PAGE', { contactId: next.fromContactId, who: next.from, text: next.text }, `${next.from} का संदेश: ${next.text}। जवाब देने के लिए "ठीक है" बोलिए।`, 'page');
     this.log('PAGE_DELIVERED', `Spoken on bedside speaker: "${next.text}"`, 'info');
   }
 
@@ -299,7 +369,7 @@ export class SaathiStore extends EventEmitter<StoreEvents> {
     page.status = 'ACKNOWLEDGED';
     page.ackAt = Date.now();
     page.ackText = ackText;
-    this.speak('Thik hai, maine bata diya.', 'info');
+    this.speak('PAGE_ACK', {}, 'ठीक है, मैंने बता दिया।', 'info');
     this.log('PAGE_ACKNOWLEDGED', `Elder acknowledged: "${ackText}"`, 'success');
     this.deliverNextPage();
     this.emitState();
@@ -346,6 +416,35 @@ export class SaathiStore extends EventEmitter<StoreEvents> {
     this.emitState();
   }
 
+  /** Caretaker ticks a daily care task; family sees it immediately. Tapping again un-ticks it. */
+  toggleTask(id: string, by: string): CareTask | undefined {
+    const task = this.state.careTasks.find((t) => t.id === id);
+    if (!task) return undefined;
+    if (task.doneAt) {
+      task.doneAt = undefined;
+      task.doneBy = undefined;
+      this.log('CARE_TASK', `${by} un-marked "${task.label}"`, 'info');
+    } else {
+      task.doneAt = Date.now();
+      task.doneBy = by;
+      this.log('CARE_TASK', `${by} marked done: "${task.label}"`, 'success');
+    }
+    this.emitState();
+    return task;
+  }
+
+  setNames(names: { elderName?: string; caretakerName?: string; elderLang?: UiLang }) {
+    if (names.elderName?.trim()) this.state.elderName = names.elderName.trim();
+    if (names.caretakerName?.trim()) this.state.caretakerName = names.caretakerName.trim();
+    if (names.elderLang && names.elderLang !== this.state.elderLang) {
+      this.state.elderLang = names.elderLang;
+      this.log('SETTINGS', `Elder device language: ${names.elderLang}`, 'info');
+      return this.emitState();
+    }
+    this.log('SETTINGS', `Elder: ${this.state.elderName} · Caretaker: ${this.state.caretakerName}`, 'info');
+    this.emitState();
+  }
+
   setPresence(presence: Presence) {
     this.state.presence = presence;
     this.emitState();
@@ -354,8 +453,9 @@ export class SaathiStore extends EventEmitter<StoreEvents> {
   /** The "Senior Living Alone: Evening Check-In" demo. Phone on silent, so the caregiver pages the bedside speaker. */
   simulateEveningCheckIn() {
     this.setElderPhone('SILENT');
-    this.log('SIMULATION', 'Evening check-in: Maa is not picking up. Routing via bedside speaker', 'warn');
-    return this.queuePage('Maa, shaam ki dawai le li? Khana kha liya? Main 8 baje call karungi.', this.state.contacts[0]?.name ?? 'Family');
+    this.log('SIMULATION', `Evening check-in: ${this.state.elderName} is not picking up. Routing via bedside speaker`, 'warn');
+    const from = this.state.contacts[0] ? this.spoken(this.state.contacts[0]) : 'परिवार';
+    return this.queuePage('शाम की दवाई ले ली? खाना खा लिया? मैं आठ बजे फ़ोन करूँगी।', from);
   }
 
   reset() {
@@ -388,12 +488,12 @@ export class SaathiStore extends EventEmitter<StoreEvents> {
   }
 
   private nameList(): string {
-    const names = this.state.contacts.map((c) => c.name);
-    return names.length > 1 ? `${names.slice(0, -1).join(', ')} ya ${names.at(-1)}` : names[0] ?? 'parivaar';
+    const names = this.state.contacts.map((c) => this.spoken(c));
+    return names.length > 1 ? `${names.slice(0, -1).join(', ')} या ${names.at(-1)}` : names[0] ?? 'परिवार';
   }
 
-  private speak(text: string, kind: SpeechKind, interrupt = false): Speech {
-    const speech: Speech = { id: randomUUID(), text, kind, interrupt, ts: Date.now() };
+  private speak(key: SpeechKey, params: SpeechParams, text: string, kind: SpeechKind, interrupt = false): Speech {
+    const speech: Speech = { id: randomUUID(), key, params, text, kind, interrupt, ts: Date.now() };
     this.state.lastSpeech = speech;
     this.emit('speak', speech);
     return speech;

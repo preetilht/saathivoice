@@ -3,12 +3,19 @@ import { HeaderBar } from './components/HeaderBar';
 import { AccessibilityBar } from './components/AccessibilityBar';
 import { ElderConsole } from './components/ElderConsole';
 import { CaregiverConsole } from './components/CaregiverConsole';
+import { CaretakerConsole } from './components/CaretakerConsole';
 import { useSaathiSocket } from './hooks/useSaathiSocket';
 import type { ClientRole } from './types';
 
-export type Route = '/' | '/elder' | '/caregiver';
-const ROUTES: Route[] = ['/', '/elder', '/caregiver'];
-const ROLE: Record<Route, ClientRole> = { '/': 'judge', '/elder': 'elder', '/caregiver': 'caregiver' };
+export type Route = '/' | '/elder' | '/caretaker' | '/caregiver';
+const ROUTES: Route[] = ['/', '/elder', '/caretaker', '/caregiver'];
+const ROLE: Record<Route, ClientRole> = { '/': 'judge', '/elder': 'elder', '/caretaker': 'caretaker', '/caregiver': 'caregiver' };
+const TITLES: Record<Route, string> = {
+  '/': 'SaathiVoice · Judge View',
+  '/elder': 'SaathiVoice · Bedside',
+  '/caretaker': 'SaathiVoice · Caretaker',
+  '/caregiver': 'SaathiVoice · Family Caregiver',
+};
 
 function currentRoute(): Route {
   const p = location.pathname.replace(/\/+$/, '') || '/';
@@ -36,7 +43,7 @@ export default function App() {
   const socket = useSaathiSocket(ROLE[route]);
 
   useEffect(() => {
-    document.title = route === '/elder' ? 'SaathiVoice · Bedside' : route === '/caregiver' ? 'SaathiVoice · Caregiver' : 'SaathiVoice · Judge View';
+    document.title = TITLES[route];
   }, [route]);
 
   return (
@@ -45,18 +52,23 @@ export default function App() {
       {drawerOpen && <AccessibilityBar />}
       <main className="main">
         {route === '/' && (
-          <div className="split">
+          <div className="split split-3">
             <section aria-label="Elder bedside device">
-              <p className="pane-label">Elder Bedside Mode</p>
+              <p className="pane-label">① Elder · bedside device</p>
               <ElderConsole socket={socket} />
             </section>
-            <section aria-label="Caregiver console">
-              <p className="pane-label">Caregiver Console</p>
+            <section aria-label="Caretaker console">
+              <p className="pane-label">② Caretaker · at home</p>
+              <CaretakerConsole socket={socket} />
+            </section>
+            <section aria-label="Family caregiver console">
+              <p className="pane-label">③ Family caregiver · away</p>
               <CaregiverConsole socket={socket} />
             </section>
           </div>
         )}
         {route === '/elder' && <ElderConsole socket={socket} fullScreen />}
+        {route === '/caretaker' && <CaretakerConsole socket={socket} />}
         {route === '/caregiver' && <CaregiverConsole socket={socket} />}
       </main>
     </div>
