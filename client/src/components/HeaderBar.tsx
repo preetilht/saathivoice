@@ -2,6 +2,8 @@ import type { MouseEvent } from 'react';
 import type { Route } from '../App';
 import type { SocketStatus } from '../hooks/useSaathiSocket';
 import type { HealthReport } from '../types';
+import { Icon, type IconName } from './ui/Icon';
+import { Badge } from './ui/primitives';
 
 interface Props {
   route: Route;
@@ -12,11 +14,11 @@ interface Props {
   onToggleDrawer: () => void;
 }
 
-const LINKS: Array<{ to: Route; label: string }> = [
-  { to: '/', label: 'Judge View (all 3)' },
-  { to: '/elder', label: 'Elder' },
-  { to: '/caretaker', label: 'Caretaker' },
-  { to: '/caregiver', label: 'Family' },
+const LINKS: Array<{ to: Route; label: string; icon: IconName }> = [
+  { to: '/', label: 'All three', icon: 'list' },
+  { to: '/elder', label: 'Elder', icon: 'bed' },
+  { to: '/caretaker', label: 'Caretaker', icon: 'home' },
+  { to: '/caregiver', label: 'Family', icon: 'users' },
 ];
 
 export function HeaderBar({ route, navigate, health, status, drawerOpen, onToggleDrawer }: Props) {
@@ -28,31 +30,39 @@ export function HeaderBar({ route, navigate, health, status, drawerOpen, onToggl
 
   return (
     <>
-      <header className="header">
-        <a href="/" className="brand" onClick={go('/')}>
-          <img src="/icon.svg" alt="" />
-          SaathiVoice
+      <header className="topbar">
+        <a href="/" className="brand" onClick={go('/')} aria-label="SaathiVoice home">
+          <span className="brand-mark">
+            <Icon name="mic" />
+          </span>
+          <span className="brand-text">SaathiVoice</span>
         </a>
-        <span className={`pill ${wispr ? 'pill-success' : 'pill-brand'}`} title={health?.wispr.message}>
-          <span className="dot" aria-hidden />
-          {health ? (wispr ? 'Wispr Flow API' : 'Offline Deterministic') : 'Connecting…'}
-        </span>
-        <nav className="nav" aria-label="Views">
+        <nav className="roles" aria-label="Screens">
           {LINKS.map((l) => (
-            <a key={l.to} href={l.to} onClick={go(l.to)} aria-current={route === l.to ? 'page' : undefined}>
-              {l.label}
+            <a key={l.to} href={l.to} onClick={go(l.to)} aria-current={route === l.to ? 'page' : undefined} aria-label={l.label}>
+              <Icon name={l.icon} />
+              <span>{l.label}</span>
             </a>
           ))}
         </nav>
-        <button className="btn btn-ghost" onClick={onToggleDrawer} aria-expanded={drawerOpen} aria-controls="a11y-drawer" aria-label="Accessibility settings">
-          <span aria-hidden style={{ fontSize: '1.2rem' }}>Aa</span>
-          <span className="small">Settings</span>
-        </button>
+        <div className="topbar-end">
+          {health && (
+            // Offline is the normal, fully working mode, so it is a quiet chip, not a warning banner.
+            <span className="mode-chip" title={health.wispr.message}>
+              <Badge tone={wispr ? 'success' : 'brand'} dot>
+                <span className="mode-text">{wispr ? 'Wispr Flow connected' : 'Offline mode · no keys needed'}</span>
+              </Badge>
+            </span>
+          )}
+          <button className="btn btn-quiet btn-icon" onClick={onToggleDrawer} aria-expanded={drawerOpen} aria-controls="settings-drawer" aria-label="Display and voice settings">
+            <Icon name="settings" />
+          </button>
+        </div>
       </header>
-      {health && !wispr && <div className="offline-banner">WISPR_API_KEY not set. Running in Offline Deterministic + Browser Voice Mode. The full flow works without any key.</div>}
       {status !== 'open' && (
-        <div className="conn-banner" role="status">
-          {status === 'connecting' ? 'Connecting to SaathiVoice server…' : 'Connection lost. Reconnecting automatically…'}
+        <div className="conn-strip" role="status">
+          <Icon name="wifiOff" />
+          {status === 'connecting' ? 'Connecting to SaathiVoice…' : 'Connection lost. Reconnecting automatically…'}
         </div>
       )}
     </>

@@ -52,6 +52,7 @@ export interface Pack {
     sos: string;
     chips: string;
     language: string;
+    searchLanguage: string;
     wisprIdle: string;
     wisprRecording: string;
     wisprBusy: string;
@@ -64,7 +65,7 @@ export interface Pack {
 
 const hi: Pack = {
   phase: {
-    IDLE: { title: 'नमस्ते 🙏', sub: 'बोलिए: "बेटी को फ़ोन लगाओ"' },
+    IDLE: { title: 'नमस्ते', sub: 'बोलिए: "बेटी को फ़ोन लगाओ"' },
     CONFIRMING_CALL: { title: 'फ़ोन लगा रही हूँ…', sub: 'रोकना हो तो "रुको" बोलिए' },
     AWAITING_DISAMBIGUATION: { title: 'किसे फ़ोन लगाऊँ?', sub: 'पहला या दूसरा?' },
     IN_CALL: { title: 'बात हो रही है', sub: 'फ़ोन रखना हो तो "फ़ोन रखो" बोलिए' },
@@ -88,10 +89,10 @@ const hi: Pack = {
     PAGE_ACK: () => 'ठीक है, मैंने बता दिया।',
   },
   ui: {
-    handsFreeOn: 'हमेशा सुन रही हूँ (Hands-free)',
+    handsFreeOn: 'हमेशा सुन रही हूँ',
     handsFreePaused: 'बोलते समय सुनना रुका है',
     handsFreeReconnecting: 'माइक फिर से जुड़ रहा है…',
-    handsFreeSetup: 'Caregiver: hands-free चालू करने के लिए गोला एक बार दबाएँ',
+    handsFreeSetup: 'एक बार दबाने पर साथी हमेशा सुनती रहेगी',
     orbSetup: 'एक बार दबाइए',
     orbSpeaking: 'बोल रही हूँ…',
     orbListening: 'सुन रही हूँ…',
@@ -103,20 +104,21 @@ const hi: Pack = {
     calling: (n) => `${n} को फ़ोन`,
     seconds: 'सेकंड',
     listenFirst: 'पहले पूरी बात सुन लीजिए',
-    cancel: '✋ रुको',
+    cancel: 'रुको',
     first: 'पहला',
     second: 'दूसरा',
     endCall: 'फ़ोन रखो',
-    sosTitle: '🚨 मदद के लिए खबर भेज दी है',
+    sosTitle: 'मदद के लिए खबर भेज दी है',
     sosSeen: (w) => `${w} ने देख लिया है`,
     sosNotifying: (c) => `${c} और घर वालों को बताया जा रहा है…`,
-    messageFrom: (w) => `💌 ${w} का संदेश`,
-    ack: '👍 ठीक है',
-    sos: '🚨 मदद (SOS)',
+    messageFrom: (w) => `${w} का संदेश`,
+    ack: 'ठीक है',
+    sos: 'मदद (SOS)',
     chips: 'बोलकर देखिए (बिना माइक के टैप करें) · Sample commands',
     language: 'भाषा',
-    wisprIdle: '🎙️ दबाइए और बोलिए (Wispr Flow)',
-    wisprRecording: '🔴 बोलिए… फिर छोड़िए',
+    searchLanguage: 'भाषा खोजें…',
+    wisprIdle: 'दबाइए और बोलिए (Wispr Flow)',
+    wisprRecording: 'बोलिए… फिर छोड़िए',
     wisprBusy: 'समझ रही हूँ…',
     tooShort: 'बहुत छोटा था। बटन दबाए रखिए और बोलिए।',
     nothingHeard: '(कुछ सुनाई नहीं दिया)',
@@ -134,7 +136,7 @@ const hi: Pack = {
 
 const mr: Pack = {
   phase: {
-    IDLE: { title: 'नमस्कार 🙏', sub: 'म्हणा: "मुलीला फोन लाव"' },
+    IDLE: { title: 'नमस्कार', sub: 'म्हणा: "मुलीला फोन लाव"' },
     CONFIRMING_CALL: { title: 'फोन लावते आहे…', sub: 'थांबवायचे असेल तर "थांबा" म्हणा' },
     AWAITING_DISAMBIGUATION: { title: 'कोणाला फोन लावू?', sub: 'पहिला की दुसरा?' },
     IN_CALL: { title: 'बोलणं सुरू आहे', sub: 'फोन ठेवायचा असेल तर "फोन ठेवा" म्हणा' },
@@ -158,10 +160,10 @@ const mr: Pack = {
     PAGE_ACK: () => 'ठीक आहे, मी कळवलं.',
   },
   ui: {
-    handsFreeOn: 'सतत ऐकते आहे (Hands-free)',
+    handsFreeOn: 'सतत ऐकते आहे',
     handsFreePaused: 'बोलताना ऐकणं थांबलं आहे',
     handsFreeReconnecting: 'माइक पुन्हा जोडत आहे…',
-    handsFreeSetup: 'Caregiver: hands-free सुरू करण्यासाठी वर्तुळ एकदा दाबा',
+    handsFreeSetup: 'एकदा दाबल्यावर साथी सतत ऐकत राहील',
     orbSetup: 'एकदा दाबा',
     orbSpeaking: 'बोलते आहे…',
     orbListening: 'ऐकते आहे…',
@@ -173,20 +175,21 @@ const mr: Pack = {
     calling: (n) => `${n} ला फोन`,
     seconds: 'सेकंद',
     listenFirst: 'आधी पूर्ण ऐकून घ्या',
-    cancel: '✋ थांबा',
+    cancel: 'थांबा',
     first: 'पहिला',
     second: 'दुसरा',
     endCall: 'फोन ठेवा',
-    sosTitle: '🚨 मदतीसाठी कळवलं आहे',
+    sosTitle: 'मदतीसाठी कळवलं आहे',
     sosSeen: (w) => `${w} यांनी पाहिलं आहे`,
     sosNotifying: (c) => `${c} आणि घरच्यांना कळवत आहे…`,
-    messageFrom: (w) => `💌 ${w} यांचा संदेश`,
-    ack: '👍 ठीक आहे',
-    sos: '🚨 मदत (SOS)',
+    messageFrom: (w) => `${w} यांचा संदेश`,
+    ack: 'ठीक आहे',
+    sos: 'मदत (SOS)',
     chips: 'बोलून पाहा (माइकशिवाय टॅप करा) · Sample commands',
     language: 'भाषा',
-    wisprIdle: '🎙️ दाबा आणि बोला (Wispr Flow)',
-    wisprRecording: '🔴 बोला… मग सोडा',
+    searchLanguage: 'भाषा शोधा…',
+    wisprIdle: 'दाबा आणि बोला (Wispr Flow)',
+    wisprRecording: 'बोला… मग सोडा',
     wisprBusy: 'समजून घेते आहे…',
     tooShort: 'खूप लहान होतं. बटण दाबून ठेवा आणि बोला.',
     nothingHeard: '(काही ऐकू आलं नाही)',
@@ -203,7 +206,7 @@ const mr: Pack = {
 
 const kn: Pack = {
   phase: {
-    IDLE: { title: 'ನಮಸ್ಕಾರ 🙏', sub: 'ಹೇಳಿ: "ಮಗಳಿಗೆ ಕರೆ ಮಾಡಿ"' },
+    IDLE: { title: 'ನಮಸ್ಕಾರ', sub: 'ಹೇಳಿ: "ಮಗಳಿಗೆ ಕರೆ ಮಾಡಿ"' },
     CONFIRMING_CALL: { title: 'ಕರೆ ಮಾಡುತ್ತಿದ್ದೇನೆ…', sub: 'ನಿಲ್ಲಿಸಲು "ಬೇಡ" ಎನ್ನಿ' },
     AWAITING_DISAMBIGUATION: { title: 'ಯಾರಿಗೆ ಕರೆ ಮಾಡಲಿ?', sub: 'ಮೊದಲನೆಯವರೋ ಎರಡನೆಯವರೋ?' },
     IN_CALL: { title: 'ಮಾತನಾಡುತ್ತಿದ್ದೀರಿ', sub: 'ಕರೆ ಮುಗಿಸಲು "ಫೋನ್ ಇಡು" ಎನ್ನಿ' },
@@ -228,10 +231,10 @@ const kn: Pack = {
     PAGE_ACK: () => 'ಸರಿ, ನಾನು ತಿಳಿಸಿದೆ.',
   },
   ui: {
-    handsFreeOn: 'ಯಾವಾಗಲೂ ಕೇಳುತ್ತಿದ್ದೇನೆ (Hands-free)',
+    handsFreeOn: 'ಯಾವಾಗಲೂ ಕೇಳುತ್ತಿದ್ದೇನೆ',
     handsFreePaused: 'ಮಾತನಾಡುವಾಗ ಕೇಳುವುದು ನಿಂತಿದೆ',
     handsFreeReconnecting: 'ಮೈಕ್ ಮತ್ತೆ ಸಂಪರ್ಕವಾಗುತ್ತಿದೆ…',
-    handsFreeSetup: 'Caregiver: hands-free ಆನ್ ಮಾಡಲು ವೃತ್ತವನ್ನು ಒಮ್ಮೆ ಒತ್ತಿ',
+    handsFreeSetup: 'ಒಮ್ಮೆ ಒತ್ತಿದರೆ ಸಾಥಿ ಯಾವಾಗಲೂ ಕೇಳುತ್ತಿರುತ್ತಾಳೆ',
     orbSetup: 'ಒಮ್ಮೆ ಒತ್ತಿ',
     orbSpeaking: 'ಮಾತನಾಡುತ್ತಿದ್ದೇನೆ…',
     orbListening: 'ಕೇಳುತ್ತಿದ್ದೇನೆ…',
@@ -243,20 +246,21 @@ const kn: Pack = {
     calling: (n) => `${n} — ಕರೆ`,
     seconds: 'ಸೆಕೆಂಡು',
     listenFirst: 'ಮೊದಲು ಪೂರ್ತಿ ಕೇಳಿ',
-    cancel: '✋ ಬೇಡ',
+    cancel: 'ಬೇಡ',
     first: 'ಮೊದಲನೆಯವರು',
     second: 'ಎರಡನೆಯವರು',
     endCall: 'ಫೋನ್ ಇಡು',
-    sosTitle: '🚨 ಸಹಾಯಕ್ಕಾಗಿ ತಿಳಿಸಲಾಗಿದೆ',
+    sosTitle: 'ಸಹಾಯಕ್ಕಾಗಿ ತಿಳಿಸಲಾಗಿದೆ',
     sosSeen: (w) => `${w} ನೋಡಿದ್ದಾರೆ`,
     sosNotifying: (c) => `${c} ಮತ್ತು ಮನೆಯವರಿಗೆ ತಿಳಿಸಲಾಗುತ್ತಿದೆ…`,
-    messageFrom: (w) => `💌 ${w} ಅವರ ಸಂದೇಶ`,
-    ack: '👍 ಸರಿ',
-    sos: '🚨 ಸಹಾಯ (SOS)',
+    messageFrom: (w) => `${w} ಅವರ ಸಂದೇಶ`,
+    ack: 'ಸರಿ',
+    sos: 'ಸಹಾಯ (SOS)',
     chips: 'ಹೇಳಿ ನೋಡಿ (ಮೈಕ್ ಇಲ್ಲದೆ ಟ್ಯಾಪ್ ಮಾಡಿ) · Sample commands',
     language: 'ಭಾಷೆ',
-    wisprIdle: '🎙️ ಒತ್ತಿ ಹಿಡಿದು ಮಾತನಾಡಿ (Wispr Flow)',
-    wisprRecording: '🔴 ಮಾತನಾಡಿ… ನಂತರ ಬಿಡಿ',
+    searchLanguage: 'ಭಾಷೆ ಹುಡುಕಿ…',
+    wisprIdle: 'ಒತ್ತಿ ಹಿಡಿದು ಮಾತನಾಡಿ (Wispr Flow)',
+    wisprRecording: 'ಮಾತನಾಡಿ… ನಂತರ ಬಿಡಿ',
     wisprBusy: 'ಅರ್ಥ ಮಾಡಿಕೊಳ್ಳುತ್ತಿದ್ದೇನೆ…',
     tooShort: 'ತುಂಬಾ ಚಿಕ್ಕದಾಗಿತ್ತು. ಬಟನ್ ಒತ್ತಿ ಹಿಡಿದು ಮಾತನಾಡಿ.',
     nothingHeard: '(ಏನೂ ಕೇಳಿಸಲಿಲ್ಲ)',
@@ -273,7 +277,7 @@ const kn: Pack = {
 
 const en: Pack = {
   phase: {
-    IDLE: { title: 'Namaste 🙏', sub: 'Say: "Call my daughter"' },
+    IDLE: { title: 'Namaste', sub: 'Say: "Call my daughter"' },
     CONFIRMING_CALL: { title: 'Calling…', sub: 'Say "stop" to cancel' },
     AWAITING_DISAMBIGUATION: { title: 'Whom should I call?', sub: 'First or second?' },
     IN_CALL: { title: 'On a call', sub: 'Say "end call" to hang up' },
@@ -300,7 +304,7 @@ const en: Pack = {
     handsFreeOn: 'Hands-free · always listening',
     handsFreePaused: 'Listening paused while Saathi speaks',
     handsFreeReconnecting: 'Reconnecting mic…',
-    handsFreeSetup: 'Caregiver: tap the circle once to turn on hands-free listening',
+    handsFreeSetup: 'Tap once and Saathi keeps listening, hands-free',
     orbSetup: 'Tap once (setup)',
     orbSpeaking: 'Speaking…',
     orbListening: 'Listening…',
@@ -312,20 +316,21 @@ const en: Pack = {
     calling: (n) => `Calling ${n}`,
     seconds: 'seconds',
     listenFirst: 'Listen to the full message first',
-    cancel: '✋ Stop',
+    cancel: 'Stop',
     first: 'First',
     second: 'Second',
     endCall: 'End call',
-    sosTitle: '🚨 Help has been alerted',
+    sosTitle: 'Help has been alerted',
     sosSeen: (w) => `${w} has seen it`,
     sosNotifying: (c) => `Alerting ${c} and your family…`,
-    messageFrom: (w) => `💌 Message from ${w}`,
-    ack: '👍 Okay',
-    sos: '🚨 Help (SOS)',
+    messageFrom: (w) => `Message from ${w}`,
+    ack: 'Okay',
+    sos: 'Help (SOS)',
     chips: 'Sample voice commands (tap to simulate speech)',
     language: 'Language',
-    wisprIdle: '🎙️ Hold and speak (Wispr Flow)',
-    wisprRecording: '🔴 Speak… then release',
+    searchLanguage: 'Search languages…',
+    wisprIdle: 'Hold and speak (Wispr Flow)',
+    wisprRecording: 'Speak… then release',
     wisprBusy: 'Understanding…',
     tooShort: 'Too short. Hold the button while you speak.',
     nothingHeard: '(nothing heard)',
@@ -408,3 +413,24 @@ export function reminderText(task: Pick<CareTask, 'spoken' | 'spokenBy' | 'label
 }
 
 export const LANG_LABEL: Record<UiLang, string> = { hi: 'हिन्दी', mr: 'मराठी', kn: 'ಕನ್ನಡ', en: 'English' };
+
+// ---------------------------------------------------------------------------
+// Language picker options. Live languages first; the rest are visible roadmap.
+// ---------------------------------------------------------------------------
+export const LANGUAGE_OPTIONS: Array<{ value: VoiceLang | `soon-${string}`; label: string; hint: string; keywords: string[]; disabled?: boolean; badge?: string }> = [
+  { value: 'hi-IN', label: 'हिन्दी', hint: 'Hindi', keywords: ['hi', 'hindi', 'hindustani'] },
+  { value: 'mr-IN', label: 'मराठी', hint: 'Marathi', keywords: ['mr', 'marathi', 'maharashtra'] },
+  { value: 'kn-IN', label: 'ಕನ್ನಡ', hint: 'Kannada', keywords: ['kn', 'kannada', 'karnataka'] },
+  { value: 'en-IN', label: 'English', hint: 'English (India)', keywords: ['en', 'english', 'angrezi'] },
+  ...(
+    [
+      ['ta', 'தமிழ்', 'Tamil'],
+      ['te', 'తెలుగు', 'Telugu'],
+      ['bn', 'বাংলা', 'Bengali'],
+      ['gu', 'ગુજરાતી', 'Gujarati'],
+      ['pa', 'ਪੰਜਾਬੀ', 'Punjabi'],
+      ['ml', 'മലയാളം', 'Malayalam'],
+      ['or', 'ଓଡ଼ିଆ', 'Odia'],
+    ] as const
+  ).map(([code, label, hint]) => ({ value: `soon-${code}` as const, label, hint, keywords: [code, hint.toLowerCase()], disabled: true, badge: 'Soon' })),
+];

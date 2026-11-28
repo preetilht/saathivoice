@@ -5,6 +5,7 @@ import { ElderConsole } from './components/ElderConsole';
 import { CaregiverConsole } from './components/CaregiverConsole';
 import { CaretakerConsole } from './components/CaretakerConsole';
 import { useSaathiSocket } from './hooks/useSaathiSocket';
+import { Icon } from './components/ui/Icon';
 import type { ClientRole } from './types';
 
 export type Route = '/' | '/elder' | '/caretaker' | '/caregiver';
@@ -50,19 +51,25 @@ export default function App() {
     <div className="app">
       <HeaderBar route={route} navigate={navigate} health={socket.health} status={socket.status} drawerOpen={drawerOpen} onToggleDrawer={() => setDrawerOpen((o) => !o)} />
       {drawerOpen && <AccessibilityBar />}
-      <main className="main">
+      <main className={`main ${route === '/caretaker' || route === '/caregiver' ? 'main-mid' : ''}`}>
         {route === '/' && (
-          <div className="split split-3">
-            <section aria-label="Elder bedside device">
-              <p className="pane-label">① Elder · bedside device</p>
+          <div className="judge">
+            <section aria-labelledby="dev-elder">
+              <h2 className="device-label" id="dev-elder">
+                <Icon name="bed" /> Elder · bedside device
+              </h2>
               <ElderConsole socket={socket} />
             </section>
-            <section aria-label="Caretaker console">
-              <p className="pane-label">② Caretaker · at home</p>
+            <section aria-labelledby="dev-caretaker">
+              <h2 className="device-label" id="dev-caretaker">
+                <Icon name="home" /> Caretaker · at home
+              </h2>
               <CaretakerConsole socket={socket} />
             </section>
-            <section aria-label="Family caregiver console">
-              <p className="pane-label">③ Family caregiver · away</p>
+            <section aria-labelledby="dev-family">
+              <h2 className="device-label" id="dev-family">
+                <Icon name="users" /> Family · away from home
+              </h2>
               <CaregiverConsole socket={socket} />
             </section>
           </div>

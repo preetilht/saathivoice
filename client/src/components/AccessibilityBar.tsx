@@ -1,5 +1,6 @@
 import { useA11y, type FontScale, type SpeechRate } from '../a11y';
-import { LANGS, type VoiceLang } from '../i18n';
+import { LANGUAGE_OPTIONS, type VoiceLang } from '../i18n';
+import { Combobox } from './ui/Combobox';
 
 interface SegProps<T extends string | number | boolean> {
   legend: string;
@@ -12,7 +13,7 @@ function Segmented<T extends string | number | boolean>({ legend, value, options
   return (
     <fieldset>
       <legend>{legend}</legend>
-      <div className="seg">
+      <div className="seg seg-block">
         {options.map((o) => (
           <button key={String(o.value)} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>
             {o.label}
@@ -23,18 +24,19 @@ function Segmented<T extends string | number | boolean>({ legend, value, options
   );
 }
 
+/** Display and voice settings. Persisted per device, so a bedside phone keeps its setup. */
 export function AccessibilityBar() {
   const { settings, update } = useA11y();
   return (
-    <div className="a11y" id="a11y-drawer" role="region" aria-label="Accessibility settings">
+    <div className="drawer" id="settings-drawer" role="region" aria-label="Display and voice settings">
       <Segmented<FontScale>
         legend="Text size"
         value={settings.fontScale}
         onChange={(fontScale) => update({ fontScale })}
         options={[
-          { value: 'normal', label: 'Normal' },
-          { value: 'large', label: 'Large' },
-          { value: 'xl', label: 'Extra Large' },
+          { value: 'normal', label: 'A' },
+          { value: 'large', label: 'A+' },
+          { value: 'xl', label: 'A++' },
         ]}
       />
       <Segmented<boolean>
@@ -42,8 +44,8 @@ export function AccessibilityBar() {
         value={settings.highContrast}
         onChange={(highContrast) => update({ highContrast })}
         options={[
-          { value: false, label: 'Calm warm' },
-          { value: true, label: 'Max contrast' },
+          { value: false, label: 'Calm' },
+          { value: true, label: 'High contrast' },
         ]}
       />
       <Segmented<SpeechRate>
@@ -51,20 +53,23 @@ export function AccessibilityBar() {
         value={settings.rate}
         onChange={(rate) => update({ rate })}
         options={[
-          { value: 0.75, label: 'Slow & clear' },
+          { value: 0.75, label: 'Slow' },
           { value: 0.9, label: 'Balanced' },
-          { value: 1, label: 'Standard' },
+          { value: 1, label: 'Normal' },
         ]}
       />
-      <Segmented<VoiceLang>
-        legend="Elder language"
-        value={settings.lang}
-        onChange={(lang) => update({ lang })}
-        options={LANGS.map((l) => ({ value: l.code, label: l.label }))}
-      />
-      <p className="small muted" style={{ margin: 0, alignSelf: 'end' }}>
-        Saathi understands Hindi, Marathi, Kannada, English and Hinglish, in any script, whichever language you pick. This setting changes the elder screen's text, Saathi's spoken replies and the listening language.
-      </p>
+      <fieldset>
+        <legend>Elder language</legend>
+        <Combobox
+          value={settings.lang}
+          options={LANGUAGE_OPTIONS}
+          onChange={(v) => update({ lang: v as VoiceLang })}
+          label="Elder language"
+          icon="globe"
+          align="start"
+          searchPlaceholder="Search languages…"
+        />
+      </fieldset>
     </div>
   );
 }
