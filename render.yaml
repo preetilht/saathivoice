@@ -1,0 +1,14 @@
+# Render Blueprint: Dashboard → New → Blueprint → select this repo → Apply.
+services:
+  - type: web
+    name: saathivoice
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile.render
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      # Optional. Leave empty for Offline Deterministic mode (no keys needed).
+      - key: WISPR_API_KEY
+        sync: false

@@ -1,0 +1,32 @@
+# syntax=docker/dockerfile:1
+# Single-container build for live hosting (Render, Railway, Fly, Cloud Run).
+# One HTTPS origin serves the app, /api and /ws, so the microphone works on phones.
+# Local judging still uses docker-compose.yml (two containers); this file does not affect it.
+
+FROM node:22-alpine AS client
+WORKDIR /app
+COPY client/package*.json ./
+RUN npm install --no-audit --no-fund
+COPY client/ ./
+RUN npm run build
+
+FROM node:22-alpine AS server
+WORKDIR /app
+COPY server/package*.json ./
+RUN npm install --no-audit --no-fund
+COPY server/tsconfig.json ./
+COPY server/src ./src
+RUN npm run build && npm prune --omit=dev
+
+FROM node:22-alpine
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=10000 STATIC_DIR=/app/public
+WORKDIR /app
+COPY --from=server /app/package.json ./
+COPY --from=server /app/node_modules ./node_modules
+COPY --from=server /app/dist ./dist
+COPY --from=client /app/dist ./public
+USER node
+EXPOSE 10000
+HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=6 \
+  CMD wget -qO- http://127.0.0.1:${PORT}/api/health >/dev/null || exit 1
+CMD ["node", "dist/index.js"]

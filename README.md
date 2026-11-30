@@ -178,6 +178,12 @@ WISPR_API_KEY=sk-... docker compose up --build
 
 Note: Chrome's Web Speech recognition uses Google's servers, so it needs internet but no key. The NLU, state machine and TTS run locally.
 
+## 🌐 Live deploy (single container, HTTPS)
+`Dockerfile.render` builds one container that serves the app, `/api` and `/ws` from one origin (`STATIC_DIR` mode),
+so the microphone works on phones over HTTPS. `render.yaml` is a one-click Render Blueprint:
+**Render → New → Blueprint → this repo → Apply.** Free-tier instances sleep when idle, so the first visit may take ~50 s to wake.
+Local judging still uses `docker compose up`, which is unchanged.
+
 ## 🧑‍💻 Local dev without Docker
 ```bash
 cd server && npm install && npm run dev      # :4000

@@ -6,6 +6,8 @@
 // The server then transcribes the frames through Wispr Flow when a key is set.
 
 import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { WebSocketServer, WebSocket, type RawData } from 'ws';
 import { SaathiStore } from './stateStore.js';
@@ -72,8 +74,13 @@ const STT_ENGINES: SttEngine[] = ['browser-web-speech', 'tap-simulated', 'wispr-
 
 // The app lives on the client port. Anyone who opens the API port directly
 // (e.g. http://localhost:4000) is sent to the app instead of a bare "Cannot GET /".
+// Single-container mode (live deploys such as Render): STATIC_DIR points at the built client,
+// so one HTTPS origin serves the app, /api and /ws. In docker compose it is unset and the
+// separate client container serves the app, so "/" here just redirects there.
+const STATIC_DIR = process.env.STATIC_DIR;
+const SERVE_APP = !!STATIC_DIR && fs.existsSync(path.join(STATIC_DIR, 'index.html'));
 const CLIENT_PORT = Number(process.env.CLIENT_PORT ?? 5173);
-app.get('/', (req, res) => res.redirect(302, `${req.protocol}://${req.hostname}:${CLIENT_PORT}/`));
+if (!SERVE_APP) app.get('/', (req, res) => res.redirect(302, `${req.protocol}://${req.hostname}:${CLIENT_PORT}/`));
 
 app.get('/api/health', (_req, res) => res.json(health()));
 app.get('/api/state', (_req, res) => res.json(store.snapshot()));
@@ -214,6 +221,24 @@ app.post('/api/reset', (_req, res) => {
 });
 
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
+
+if (SERVE_APP) {
+  const root = path.resolve(STATIC_DIR!);
+  app.use(
+    express.static(root, {
+      // Hashed bundles can be cached; the HTML shell and service worker must always revalidate.
+      setHeaders: (res, file) => {
+        if (/\/assets\//.test(file)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        else res.setHeader('Cache-Control', 'no-cache');
+      },
+    }),
+  );
+  // SPA routes (/elder, /caretaker, /caregiver) fall back to the app shell.
+  app.get(/^\/(?!api\/|ws).*/, (_req, res) => {
+    res.setHeader('Cache-Control', 'no-cache');
+    res.sendFile(path.join(root, 'index.html'));
+  });
+}
 
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
   if (err instanceof BadRequest) return void res.status(400).json({ error: err.message });
@@ -366,6 +391,7 @@ server.listen(PORT, HOST, () => {
   const h = health();
   console.log(`[saathivoice] listening on http://${HOST}:${PORT}  (ws path /ws)`);
   console.log(`[saathivoice] ${h.wispr.message}`);
+  if (SERVE_APP) console.log(`[saathivoice] serving the web app from ${STATIC_DIR} (single-container mode)`);
 });
 
 // Docker sends SIGTERM. Exit fast and cleanly so `docker compose down` does not wait 10 s.
