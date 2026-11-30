@@ -9,7 +9,7 @@ Three Chrome tabs: **title card → live app → end card**.
 
 **Chrome: one window, three tabs, in this order**
 1. `file:///Users/preetisingh/Documents/Projects/saathivoice/docs/video/title-card.html`
-2. `http://localhost:5273/` (the "All three" view)
+2. `http://localhost:5273/` (the **Demo** view: all three screens together)
 3. `file:///Users/preetisingh/Documents/Projects/saathivoice/docs/video/end-card.html`
 
 **In the app tab (tab 2)**

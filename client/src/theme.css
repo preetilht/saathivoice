@@ -438,3 +438,11 @@ section.demo { border: var(--border-width) dashed var(--border-strong); border-r
 .demo-chevron { margin-left: auto; transition: transform 0.15s; }
 .demo-toggle[aria-expanded='true'] .demo-chevron { transform: rotate(180deg); }
 .demo-body { margin-top: var(--s-3); }
+
+/* ---------- demo view framing ---------- */
+.roles-divider { width: 1px; align-self: stretch; margin: 6px 2px; background: var(--border-strong); }
+.demo-link { border: 1px dashed transparent; }
+.demo-link:not([aria-current='page']) { color: var(--text-3); }
+.demo-note { display: flex; gap: var(--s-2); align-items: flex-start; margin: 0 0 var(--s-4); padding: var(--s-2) var(--s-4); border-radius: var(--r-md); background: var(--surface-2); border: var(--border-width) dashed var(--border-strong); color: var(--text-2); font-size: var(--t-sm); }
+.demo-note .icon { width: 16px; height: 16px; margin-top: 3px; color: var(--text-3); }
+.demo-note b { color: var(--text); }

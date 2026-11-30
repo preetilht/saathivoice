@@ -14,8 +14,8 @@ interface Props {
   onToggleDrawer: () => void;
 }
 
+// The three real people. "Demo" is a reviewer tool, so it sits apart from them.
 const LINKS: Array<{ to: Route; label: string; icon: IconName }> = [
-  { to: '/', label: 'All three', icon: 'list' },
   { to: '/elder', label: 'Elder', icon: 'bed' },
   { to: '/caretaker', label: 'Caretaker', icon: 'home' },
   { to: '/caregiver', label: 'Family', icon: 'users' },
@@ -38,6 +38,11 @@ export function HeaderBar({ route, navigate, health, status, drawerOpen, onToggl
           <span className="brand-text">SaathiVoice</span>
         </a>
         <nav className="roles" aria-label="Screens">
+          <a href="/" onClick={go('/')} aria-current={route === '/' ? 'page' : undefined} aria-label="Demo: all three screens together" className="demo-link">
+            <Icon name="flask" />
+            <span>Demo</span>
+          </a>
+          <span className="roles-divider" aria-hidden />
           {LINKS.map((l) => (
             <a key={l.to} href={l.to} onClick={go(l.to)} aria-current={route === l.to ? 'page' : undefined} aria-label={l.label}>
               <Icon name={l.icon} />

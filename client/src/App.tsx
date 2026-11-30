@@ -12,7 +12,7 @@ export type Route = '/' | '/elder' | '/caretaker' | '/caregiver';
 const ROUTES: Route[] = ['/', '/elder', '/caretaker', '/caregiver'];
 const ROLE: Record<Route, ClientRole> = { '/': 'judge', '/elder': 'elder', '/caretaker': 'caretaker', '/caregiver': 'caregiver' };
 const TITLES: Record<Route, string> = {
-  '/': 'SaathiVoice · Judge View',
+  '/': 'SaathiVoice · Demo',
   '/elder': 'SaathiVoice · Bedside',
   '/caretaker': 'SaathiVoice · Caretaker',
   '/caregiver': 'SaathiVoice · Family Caregiver',
@@ -53,6 +53,14 @@ export default function App() {
       {drawerOpen && <AccessibilityBar />}
       <main className={`main ${route === '/caretaker' || route === '/caregiver' ? 'main-mid' : ''}`}>
         {route === '/' && (
+          <>
+          <p className="demo-note" role="note">
+            <Icon name="flask" />
+            <span>
+              <b>Demo view.</b> In real life each person uses their own device: the elder's bedside phone, the caretaker's phone and the family's
+              phone. They're shown side by side here so you can test the whole loop in one tab.
+            </span>
+          </p>
           <div className="judge">
             <section aria-labelledby="dev-elder">
               <h2 className="device-label" id="dev-elder">
@@ -73,6 +81,7 @@ export default function App() {
               <CaregiverConsole socket={socket} />
             </section>
           </div>
+          </>
         )}
         {route === '/elder' && <ElderConsole socket={socket} fullScreen />}
         {route === '/caretaker' && <CaretakerConsole socket={socket} />}
