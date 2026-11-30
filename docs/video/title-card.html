@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>SaathiVoice</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+Devanagari:wght@600;700&family=Noto+Sans+Kannada:wght@600&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    background: #fbf9f5; color: #1e242b; font-family: 'Inter', 'Noto Sans Devanagari', 'Noto Sans Kannada', system-ui, sans-serif;
+    display: grid; place-items: center; overflow: hidden;
+  }
+  .wrap { width: min(1280px, 92vw); display: grid; gap: 3.2vh; }
+  .kicker { font-size: clamp(12px, 1.25vw, 18px); font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #1f6e68; }
+  .brand { display: flex; align-items: center; gap: 1.4vw; }
+  .mark { width: clamp(56px, 6vw, 92px); height: clamp(56px, 6vw, 92px); border-radius: 22%; background: #1f6e68; display: grid; place-items: center; }
+  .mark svg { width: 52%; height: 52%; }
+  h1 { font-size: clamp(48px, 6.6vw, 104px); font-weight: 800; letter-spacing: -0.035em; line-height: 1; }
+  .line { font-size: clamp(24px, 3.1vw, 50px); font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; max-width: 22ch; }
+  .line em { font-style: normal; color: #1f6e68; }
+  .langs { display: flex; flex-wrap: wrap; gap: 1vw; margin-top: 1vh; }
+  .langs span { font-size: clamp(16px, 1.6vw, 26px); font-weight: 600; padding: 0.5em 1em; border-radius: 999px; background: #e3f1ef; color: #1f6e68; }
+  .bar { height: 8px; width: 120px; background: #1f6e68; border-radius: 8px; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="kicker">Scaler × Wispr Flow · India Runs on Voice · Everyday access for all</div>
+    <div class="brand">
+      <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+      <h1>SaathiVoice</h1>
+    </div>
+    <div class="bar"></div>
+    <p class="line">Calling family is a <em>tapping</em> task.<br />We made it a <em>speaking</em> task.</p>
+    <div class="langs"><span>हिन्दी</span><span>मराठी</span><span>ಕನ್ನಡ</span><span>English</span></div>
+  </div>
+</body>
+</html>

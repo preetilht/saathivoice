@@ -1,0 +1,24 @@
+<!doctype html>
+<html><head><meta charset="utf-8" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@700;800&family=Noto+Sans+Devanagari:wght@700&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1280px; height: 720px; background: #fbf9f5; font-family: 'Inter', 'Noto Sans Devanagari', sans-serif; color: #1e242b; overflow: hidden; display: grid; grid-template-columns: 560px 1fr; }
+  .left { padding: 64px 0 56px 64px; display: flex; flex-direction: column; justify-content: center; gap: 26px; }
+  .brand { display: flex; align-items: center; gap: 16px; font-size: 40px; font-weight: 800; letter-spacing: -0.03em; }
+  .mark { width: 60px; height: 60px; border-radius: 14px; background: #1f6e68; display: grid; place-items: center; }
+  .mark svg { width: 32px; height: 32px; }
+  h1 { font-size: 66px; line-height: 1.02; letter-spacing: -0.04em; font-weight: 800; }
+  h1 em { font-style: normal; color: #1f6e68; }
+  .hi { font-size: 34px; font-weight: 700; color: #b91c1c; background: #fee2e2; padding: 10px 20px; border-radius: 14px; width: fit-content; }
+  .right { position: relative; }
+  .right img { position: absolute; left: 24px; top: 70px; width: 980px; border-radius: 22px; box-shadow: 0 20px 60px rgba(30,36,43,0.22); border: 1px solid #e4ddcf; }
+</style></head>
+<body>
+  <div class="left">
+    <div class="brand"><div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>SaathiVoice</div>
+    <h1>Too frail to <em>press</em> a button?<br/>Just <em>speak</em>.</h1>
+    <div class="hi">"चक्कर आ रहा है, मदद!"</div>
+  </div>
+  <div class="right"><img src="../deck/judge-sos.png" /></div>
+</body></html>

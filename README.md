@@ -6,9 +6,10 @@
 
 ## Why this exists
 
-My late grandfather lived into his 80s and 90s. In his last years, nerve damage took away the fine movement in his fingers.
-He had a simple keypad phone, and he still knew every number by heart, but he could no longer press its tiny keys.
-He wanted to call us and couldn't. Nothing was wrong with his mind or his voice. The phone needed fingers he no longer had.
+My grandfather passed away last year. In his last years, nerve problems took the movement in his fingers, and he
+couldn't press the keys on his phone anymore, to call us or even to pick up when we called.
+He kept asking me the same thing: *"Why can't I just press the buttons and call when I want? I miss everyone."*
+I couldn't talk to him in his last days. His question has stayed with me ever since. SaathiVoice is my answer to it.
 
 Millions of Indian seniors (75–90+) live with nerve degeneration, tremors, arthritis or stroke recovery.
 Today, calling family is a *tapping* task. SaathiVoice turns it into a *speaking* task:
