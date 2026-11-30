@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>SaathiVoice — Round 2 Pitch Deck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Kannada:wght@400;600&display=swap" rel="stylesheet" />
+<style>
+  @page { size: A4 landscape; margin: 0; }
+  :root {
+    --canvas: #fbf9f5; --surface: #ffffff; --surface-2: #f6f2ea; --border: #e4ddcf;
+    --text: #1e242b; --text-2: #525b65; --text-3: #6b737c;
+    --brand: #1f6e68; --brand-tint: #e3f1ef; --sos: #b91c1c; --sos-tint: #fee2e2; --amber: #b45309; --amber-tint: #fef3c7; --green: #166534; --green-tint: #dcfce7;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--canvas); }
+  body { font-family: 'Inter', 'Noto Sans Devanagari', 'Noto Sans Kannada', system-ui, sans-serif; color: var(--text); font-size: 10pt; line-height: 1.4; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { width: 297mm; height: 210mm; padding: 13mm 15mm 11mm; display: flex; flex-direction: column; page-break-after: always; overflow: hidden; position: relative; }
+  .page:last-child { page-break-after: auto; }
+  .kicker { font-size: 7.5pt; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--brand); }
+  h1 { font-size: 23pt; line-height: 1.1; margin: 2mm 0 2mm; letter-spacing: -0.02em; }
+  h2 { font-size: 15pt; margin: 0 0 3mm; color: var(--brand); letter-spacing: -0.01em; display: flex; align-items: baseline; gap: 3mm; }
+  h2 .n { font-size: 9pt; color: var(--text-3); font-weight: 700; letter-spacing: 0.08em; }
+  h3 { font-size: 10.5pt; margin: 0 0 1.5mm; }
+  p { margin: 0 0 2mm; }
+  .lede { font-size: 11pt; color: var(--text-2); max-width: 200mm; }
+  .rule { height: 1.2mm; background: var(--brand); border-radius: 1mm; width: 22mm; margin: 2mm 0 3mm; }
+  .foot { margin-top: auto; padding-top: 3mm; border-top: 0.3mm solid var(--border); display: flex; justify-content: space-between; font-size: 7.5pt; color: var(--text-3); }
+  .grid { display: grid; gap: 5mm; }
+  .g2 { grid-template-columns: 1fr 1fr; }
+  .g-60 { grid-template-columns: 1.15fr 1fr; }
+  .g-40 { grid-template-columns: 0.95fr 1.25fr; }
+  .g3 { grid-template-columns: repeat(3, 1fr); }
+  .card { background: var(--surface); border: 0.3mm solid var(--border); border-radius: 3mm; padding: 3mm 4mm; }
+  .dense { font-size: 9pt; }
+  .dense li { margin-bottom: 0.8mm; }
+  .quote { background: var(--surface-2); border-left: 1.2mm solid var(--brand); border-radius: 0 3mm 3mm 0; padding: 3mm 4mm; font-size: 9.5pt; }
+  .quote b { color: var(--brand); }
+  .shot { width: 100%; border-radius: 3mm; border: 0.3mm solid var(--border); display: block; }
+  .shot-phone { height: 66mm; object-fit: cover; object-position: top; }
+  .shot-cap { font-size: 7.5pt; color: var(--text-3); margin-top: 1.5mm; }
+  ul { margin: 0; padding-left: 4.5mm; }
+  li { margin-bottom: 1mm; }
+  li::marker { color: var(--brand); }
+  .stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3mm; margin-top: 3mm; }
+  .stat { background: var(--surface); border: 0.3mm solid var(--border); border-radius: 3mm; padding: 2.2mm 3mm; }
+  .stat b { display: block; font-size: 13pt; color: var(--brand); letter-spacing: -0.02em; line-height: 1.1; }
+  .stat span { font-size: 7pt; line-height: 1.3; display: block; color: var(--text-2); }
+  .tag { display: inline-block; font-size: 7pt; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 0.6mm 2mm; border-radius: 10mm; margin-right: 1.5mm; }
+  .t-live { background: var(--green-tint); color: var(--green); }
+  .t-next { background: var(--amber-tint); color: var(--amber); }
+  .t-sos { background: var(--sos-tint); color: var(--sos); }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 9pt; border: 0.3mm solid var(--border); border-radius: 3mm; overflow: hidden; background: var(--surface); }
+  th { background: var(--brand); color: #fff; text-align: left; padding: 2.6mm 3.5mm; font-size: 8.5pt; }
+  td { padding: 2mm 3.5mm; vertical-align: top; border-top: 0.3mm solid var(--border); }
+  tr:nth-child(even) td { background: #fcfaf6; }
+  td:first-child { font-weight: 700; width: 19%; }
+  .src { font-size: 7.2pt; color: var(--text-3); margin-top: 2mm; }
+  .persona { border-top: 1.2mm solid var(--brand); }
+  .persona.p2 { border-top-color: var(--amber); }
+  .persona.p3 { border-top-color: #3a8f88; }
+  .persona .role { font-size: 7.5pt; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); }
+  .phase { display: grid; grid-template-columns: 26mm 1fr; gap: 4mm; padding: 3mm 0; border-top: 0.3mm solid var(--border); }
+  .phase:first-of-type { border-top: 0; }
+  .phase .when { font-weight: 800; color: var(--brand); font-size: 9.5pt; }
+  .note { font-size: 8.5pt; color: var(--text-2); background: var(--amber-tint); border-radius: 2mm; padding: 2.5mm 3.5mm; }
+  .note b { color: var(--amber); }
+  .hi { font-family: 'Noto Sans Devanagari', 'Inter', sans-serif; }
+  .links { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; font-size: 9pt; }
+  .links div { background: var(--surface); border: 0.3mm solid var(--border); border-radius: 3mm; padding: 3mm 4mm; }
+  .links b { display: block; font-size: 7.5pt; color: var(--text-3); letter-spacing: 0.06em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+
+<!-- ============================== 1. COVER ============================== -->
+<section class="page">
+  <div class="kicker">Scaler × Wispr Flow Hackathon · "India Runs on Voice" · Theme: Everyday access for all</div>
+  <h1>SaathiVoice: a hands-free bedside voice companion<br/>for elders who can no longer press buttons</h1>
+  <p class="lede">Calling family is a <b>tapping</b> task. SaathiVoice makes it a <b>speaking</b> task, in Hindi, Marathi, Kannada or English, with an instant SOS and a caretaker and family kept in the loop.</p>
+  <div class="rule"></div>
+  <div class="grid g-40" style="flex:1; min-height:0;">
+    <div class="stack" style="display:flex; flex-direction:column; gap:4mm;">
+      <div class="quote">
+        <b>Why I built this.</b> My late grandfather lived into his 80s and 90s. Touchscreens overwhelmed him, so he kept a simple keypad phone. Then nerve damage took the movement in his fingers, and he could no longer press its tiny keys, even when he wanted to call us. Nothing was wrong with his mind or his voice. The phone needed fingers he no longer had.
+      </div>
+      <div class="card">
+        <h3>What SaathiVoice is</h3>
+        <ul class="dense">
+          <li>Any spare phone or tablet at the bedside <b>listens hands-free</b>: <span class="hi">"बेटी को फ़ोन लगाओ"</span> is the whole interface.</li>
+          <li>Saathi <b>confirms aloud in the elder's language</b>; one <i>"Ruko"</i> cancels within 5 seconds.</li>
+          <li><i>"Chakkar aa raha hai, madad"</i> raises an <b>instant SOS</b> to the caretaker and family.</li>
+          <li>Phone on silent? Family <b>speak through the bedside speaker</b>.</li>
+        </ul>
+      </div>
+    </div>
+    <div>
+      <img class="shot" src="judge-idle.png" alt="SaathiVoice judge view: elder bedside, caretaker and family screens" />
+      <div class="shot-cap">The running prototype: elder bedside device (left), caretaker at home (centre), family away (right), all live over WebSocket.</div>
+    </div>
+  </div>
+  <div class="stats">
+    <div class="stat"><b>1 command</b><span>docker compose up, verified from a fresh clone</span></div>
+    <div class="stat"><b>0 keys</b><span>full flow works with no API keys</span></div>
+    <div class="stat"><b>&lt; 5 ms</b><span>to understand a command, on our own server</span></div>
+    <div class="stat"><b>4 languages</b><span>Hindi · Marathi · Kannada · English, switchable live</span></div>
+    <div class="stat"><b>3 screens</b><span>elder · caretaker · family, in sync</span></div>
+    <div class="stat"><b>37 checks</b><span>17 parser tests + 20 end-to-end checks passing</span></div>
+  </div>
+  <div class="foot"><span>SaathiVoice · Round 2 submission</span><span>1 / 5</span></div>
+</section>
+
+<!-- ============================== 2. PROBLEM & SOLUTION ============================== -->
+<section class="page">
+  <h2><span class="n">01</span> Problem &amp; solution</h2>
+  <div class="grid g-60" style="flex:1; min-height:0;">
+    <div style="display:flex; flex-direction:column; gap:3.5mm;">
+      <div class="card">
+        <h3>The problem: two breakdowns in one household</h3>
+        <ul class="dense">
+          <li><b>The elder cannot start a call.</b> Every phone assumes finger dexterity and good eyesight. At 75–90+, with nerve degeneration, tremor, arthritis, low vision or stroke recovery, touchscreens can't be learned and even keypad buttons become impossible to press.</li>
+          <li><b>Family cannot reach the elder.</b> Children and grandchildren in other cities call, but the phone is on silent or in another room. Nobody knows if a missed call means "asleep" or "fallen".</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3><span class="tag t-live">Works today</span>Round 2 prototype: one command, no keys</h3>
+        <ul class="dense">
+          <li><b>Calling by relationship, not by number:</b> <i>"beta"</i>, <i>"beti"</i>, <i>"poti"</i>, <span class="hi">"मुलीला"</span>, <span style="font-family:'Noto Sans Kannada'">"ಮಗಳಿಗೆ"</span> all resolve to the right person, even when misheard (fuzzy matching).</li>
+          <li><b>5-second spoken confirmation, voice cancel.</b> The countdown starts only <i>after</i> Saathi finishes speaking, so a slow voice never eats the cancel window.</li>
+          <li><b>Instant SOS that overrides everything.</b> Caretaker taps <i>"I'm coming"</i>, family <i>"call back"</i>; the elder hears who is on the way.</li>
+          <li><b>Family speak through the bedside speaker</b> when the phone is on silent; the elder replies <i>"Thik hai"</i> and it shows as acknowledged.</li>
+          <li><b>Daily care checklist</b> (medicines, meals, BP): family see it live; <i>Remind</i> makes Saathi say it aloud.</li>
+          <li><b>Hands-free:</b> one setup tap, then it keeps listening and re-arms after every reply.</li>
+          <li><b>Natural speech:</b> replies are spoken in native script with the best installed Indian voice, so they don't sound like Hindi read with English pronunciation.</li>
+        </ul>
+      </div>
+      <div class="note"><b>Honest scope:</b> in Round 2, calls are <b>simulated</b> (there's no telephony provider yet) and the app runs in the browser as an installable web app (PWA). Real dialing and always-on background listening are the Finale build (page 5).</div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:3mm;">
+      <img class="shot" src="judge-sos.png" alt="SOS state across the three screens" />
+      <div class="shot-cap">One spoken "Chakkar aa raha hai, madad": the bedside turns red and reassures the elder, while the caretaker and family each get a single clear action.</div>
+      <div class="grid" style="grid-template-columns: 0.55fr 1fr; gap:3mm; align-items:start;">
+        <img class="shot shot-phone" src="elder-kannada.jpg" alt="Kannada elder screen during a call countdown" />
+        <div class="card" style="padding:3mm 4mm;">
+          <h3>Built for 70+ eyes</h3>
+          <ul style="font-size:9pt;">
+            <li>Large clock and date in the elder's language</li>
+            <li>Touch targets of 56 px or more, adjustable text size, high-contrast mode</li>
+            <li>Slow 0.75× voice by default, and every reply also shown as a big caption</li>
+            <li>Crimson reserved for SOS only, so everyday states stay calm</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>SaathiVoice · Round 2 submission</span><span>2 / 5</span></div>
+</section>
+
+<!-- ============================== 3. USERS & MARKET ============================== -->
+<section class="page">
+  <h2><span class="n">02</span> Who it is for</h2>
+  <div class="grid g3">
+    <div class="card persona">
+      <div class="role">User · at the bedside</div>
+      <h3>The elder (75–90+)</h3>
+      <p>Lives alone or with a helper. Limited finger movement, tremor, low vision or no English. Can't use a smartphone, and may struggle even with a keypad. <b>Needs:</b> to reach family and get help with nothing but their voice, in their own language.</p>
+    </div>
+    <div class="card persona p2">
+      <div class="role">Responder · in the home</div>
+      <h3>The caretaker</h3>
+      <p>A paid attendant, nurse or relative in the house. <b>Needs:</b> to know immediately when help is needed, to keep the medicine and meal routine on track, and to show the family it's done.</p>
+    </div>
+    <div class="card persona p3">
+      <div class="role">Buyer · away from home</div>
+      <h3>The adult child / grandchild</h3>
+      <p>A working professional in another city. Sets up the device, adds the names the elder actually uses, and pays. <b>Needs:</b> peace of mind at a glance ("Maa is okay"), and a way through when the elder's phone is on silent.</p>
+    </div>
+  </div>
+
+  <h2 style="margin-top:6mm;"><span class="n">03</span> Addressable market</h2>
+  <table>
+    <tr><th>Tier</th><th>Segment</th><th>Why they need it</th></tr>
+    <tr><td>TAM</td><td><b>138M Indians aged 60+</b> (2021), projected to reach <b>~194M by 2031</b>.</td><td>About 75% of people aged 60+ live with at least one chronic condition. Nuclear families and elders living alone are rising in both urban and smaller-town India.</td></tr>
+    <tr><td>SAM <span style="font-weight:400;color:var(--text-3)">(team estimate)</span></td><td><b>~38M urban and Tier-1/2 households</b> with a parent or grandparent aged 70+ and family living separately or working full-time.</td><td>Home Wi-Fi or a mobile hotspot; want daily check-ins, medicine reminders and a way through to a silent phone.</td></tr>
+    <tr><td>SOM · Year-1 target</td><td><b>250,000 high-need households</b>: elders aged 75–90+ with arthritis, tremor, nerve degeneration, post-stroke recovery or severe low vision.</td><td>Start free on a spare phone (no hardware), then a dedicated bedside unit through housing societies (RWAs), senior clubs and clinics.</td></tr>
+  </table>
+  <div class="src">Sources: Ministry of Statistics &amp; Programme Implementation (NSO), <i>Elderly in India 2021</i> (138M → 194M); Longitudinal Ageing Study in India (LASI) Wave 1, 2017–18 (~75% of 60+ with one or more chronic diseases). SAM and SOM are team estimates and targets, not measured figures.</div>
+  <div class="foot"><span>SaathiVoice · Round 2 submission</span><span>3 / 5</span></div>
+</section>
+
+<!-- ============================== 4. DEPENDENCIES ============================== -->
+<section class="page">
+  <h2><span class="n">04</span> What it depends on, and what happens when that fails</h2>
+  <p class="lede" style="font-size:9.5pt; margin-bottom:3mm;">Safety-critical flows (call, cancel, SOS) must not depend on a paid API staying cheap or online. Understanding what the elder said runs on our own server with no third-party call, so the core works <b>with zero API keys</b>.</p>
+  <table>
+    <tr><th>Layer</th><th>What we use today</th><th>If it gets costly or goes down</th></tr>
+    <tr>
+      <td>Speech to text</td>
+      <td><b>Wispr Flow Voice API</b> (optional, <code>WISPR_API_KEY</code>): hold-to-talk audio is sent as 16 kHz WAV. The family's names and nicknames go in as <code>dictionary_context</code> to boost recognition. Built to Wispr's documented REST contract.</td>
+      <td><b>The browser's built-in speech recognition</b> (Chrome Web Speech, <code>hi-IN / mr-IN / kn-IN / en-IN</code>). It needs no key, though it uses Google's service and so needs internet. If that fails too, <b>tap-to-speak demo commands</b> and the large <b>SOS button</b> still work.</td>
+    </tr>
+    <tr>
+      <td>Understanding (NLU)</td>
+      <td><b>Our own deterministic TypeScript engine:</b> Hindi, Marathi, Kannada, English and Hinglish in any script; strips case endings like "ko / la / ‑ಗೆ"; fuzzy name matching; SOS always checked first. Under 5 ms per command.</td>
+      <td><b>No LLM and no third-party call</b>, so there's nothing to rate-limit, nothing to bill per token, and no risk of a hallucinated phone number. Covered by 17 tests.</td>
+    </tr>
+    <tr>
+      <td>Text to speech</td>
+      <td><b>The device's own voices</b> (browser speech synthesis). We rank installed voices to pick a natural Indian one (e.g. Google हिन्दी, Lekha, Soumya), speak native script at a slow 0.75×, and pause listening while speaking (echo gate).</td>
+      <td>If no voice exists for a language, <b>every reply still shows as a large caption</b>. Finale: pre-recorded prompts in a family member's own voice for the core phrases.</td>
+    </tr>
+    <tr>
+      <td>Realtime &amp; calling</td>
+      <td><b>WebSocket</b> between the elder, caretaker and family screens (auto-reconnect). <b>Calls are simulated</b> in Round 2.</td>
+      <td>Finale: real dialing via a native Android app (auto-dial after the countdown), plus a telephony provider (e.g. Exotel / Twilio) for calls and SMS/WhatsApp SOS escalation, with more than one provider configured.</td>
+    </tr>
+    <tr>
+      <td>Device &amp; hardware</td>
+      <td>Any <b>spare phone, tablet or laptop</b> as an installable web app (PWA) that keeps the screen awake. ESP32 bedside firmware (I2S mic + speaker) is written and in the repo.</td>
+      <td>No custom hardware is needed to start. Dedicated unit: ESP32 + INMP441 mic + MAX98357A amp. Prototype parts ≈ ₹700 at retail; target under ₹450 at volume.</td>
+    </tr>
+  </table>
+  <div class="grid g2 dense" style="margin-top:3mm;">
+    <div class="card"><h3>Privacy &amp; dignity</h3><p style="margin:0;">SaathiVoice stores no voice recordings (audio goes to Wispr only when the optional key is enabled). The family controls exactly who Saathi can call. The elder hears every action before it happens and can stop it with one word.</p></div>
+    <div class="card"><h3>Engineering proof</h3><p style="margin:0;">One-command Docker start, verified from a fresh GitHub clone with no <code>.env</code>. Both containers have health checks. The app proxies <code>/api</code> and <code>/ws</code> through a single port (no cross-origin issues). 17 parser tests and 20 end-to-end checks pass.</p></div>
+  </div>
+  <div class="foot"><span>SaathiVoice · Round 2 submission</span><span>4 / 5</span></div>
+</section>
+
+<!-- ============================== 5. LAUNCH PLAN ============================== -->
+<section class="page">
+  <h2><span class="n">05</span> Go-to-market &amp; launch plan</h2>
+  <div class="grid g-60" style="flex:1; min-height:0;">
+    <div class="card">
+      <div class="phase"><div class="when">Months 1–2</div><div><b>Zero-cost wedge through adult children.</b> Launch the free spare-phone app to working professionals in Mumbai, Bengaluru, Pune and Delhi NCR whose parents live in Tier-2/3 hometowns (Lucknow, Jaipur, Nagpur, Mysuru). Setup is three minutes: an old phone on the bedside table, and family names added remotely.</div></div>
+      <div class="phase"><div class="when">Months 3–5</div><div><b>Housing societies (RWAs) &amp; senior citizen clubs.</b> Weekend <i>"Hands-Free Ghar"</i> camps in Mumbai, Pune and Bengaluru: live voice calling and SOS demos, onboarding on the spot, and the dedicated bedside unit for elders with tremor or severe low vision.</div></div>
+      <div class="phase"><div class="when">Months 6–9</div><div><b>Clinics &amp; home-care agencies.</b> Neurology, orthopaedic and physiotherapy clinics and home-nursing agencies offer SaathiVoice at discharge to patients recovering from stroke or Parkinson's, or living with mobility loss. The caretaker screen fits agencies' attendants naturally.</div></div>
+      <div class="phase"><div class="when">Revenue</div><div><b>Free forever:</b> voice calling, the 5-second cancel and SOS on the bedside and caretaker screens. <b>Caregiver Plus, ₹99/month:</b> multiple caregivers, SMS/WhatsApp/phone-call SOS escalation, scheduled medicine check-ins and history. <b>Bedside unit:</b> sold near cost as an option, never required.</div></div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:4mm;">
+      <div class="card">
+        <h3><span class="tag t-next">Finale build</span>From prototype to product</h3>
+        <ul>
+          <li><b>Native Android app:</b> real auto-dial after the countdown, always-on listening in the background (starts on boot), silent-mode detection and a lock-screen SOS.</li>
+          <li><b>Telephony and escalation:</b> SOS that rings family phones and sends WhatsApp, not only screen alerts.</li>
+          <li><b>Wispr Flow by default</b> for listening, with the family's names as context.</li>
+          <li><b>ESP32 bedside unit</b> plus a <b>Bluetooth bridge to existing keypad phones</b>, so grandparents keep the phone they trust.</li>
+          <li><b>More languages:</b> Tamil, Telugu, Bengali, Gujarati, Punjabi, Malayalam and Odia (already on the roadmap in the language picker).</li>
+        </ul>
+      </div>
+      <div class="links">
+        <div><b>Code</b>github.com/preetilht/saathivoice</div>
+        <div><b>Run it</b><code>docker compose up --build</code> → localhost:5173</div>
+        <div><b>Demo video</b>Linked in the submission form</div>
+        <div><b>Try without a mic</b>Tap the demo commands on the elder screen</div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>SaathiVoice · Round 2 submission</span><span>5 / 5</span></div>
+</section>
+
+</body>
+</html>
