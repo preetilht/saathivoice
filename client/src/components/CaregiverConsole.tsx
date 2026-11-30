@@ -10,7 +10,7 @@ import { Notice, PanelSkeleton, hhmm } from './ui/primitives';
 const PHONE: Record<ElderPhoneStatus, string> = { SILENT: 'On silent', UNREACHABLE: 'Not picking up', NORMAL: 'Ringer on' };
 
 /**
- * Family caregiver, away from home. Leads with the one answer a family needs ("is Maa okay?"),
+ * Family caregiver, away from home. Leads with the one answer a family needs ("is Dadaji okay?"),
  * then the ways to reach her, then the detail. Demo-only controls live in their own panel.
  */
 export function CaregiverConsole({ socket }: { socket: SaathiSocket }) {

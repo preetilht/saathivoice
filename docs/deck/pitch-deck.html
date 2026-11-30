@@ -103,7 +103,7 @@
   <div class="stats">
     <div class="stat"><b>1 command</b><span>docker compose up, verified from a fresh clone</span></div>
     <div class="stat"><b>0 keys</b><span>full flow works with no API keys</span></div>
-    <div class="stat"><b>&lt; 5 ms</b><span>to understand a command, on our own server</span></div>
+    <div class="stat"><b>&lt; 5 ms</b><span>to understand a command, fully on-server</span></div>
     <div class="stat"><b>4 languages</b><span>Hindi · Marathi · Kannada · English, switchable live</span></div>
     <div class="stat"><b>3 screens</b><span>elder · caretaker · family, in sync</span></div>
     <div class="stat"><b>37 checks</b><span>17 parser tests + 20 end-to-end checks passing</span></div>
@@ -174,7 +174,7 @@
     <div class="card persona p3">
       <div class="role">Buyer · away from home</div>
       <h3>The adult child / grandchild</h3>
-      <p>A working professional in another city. Sets up the device, adds the names the elder actually uses, and pays. <b>Needs:</b> peace of mind at a glance ("Maa is okay"), and a way through when the elder's phone is on silent.</p>
+      <p>A working professional in another city. Sets up the device, adds the names the elder actually uses, and pays. <b>Needs:</b> peace of mind at a glance ("Dadaji is okay"), and a way through when the elder's phone is on silent.</p>
     </div>
   </div>
 
@@ -192,9 +192,9 @@
 <!-- ============================== 4. DEPENDENCIES ============================== -->
 <section class="page">
   <h2><span class="n">04</span> What it depends on, and what happens when that fails</h2>
-  <p class="lede" style="font-size:9.5pt; margin-bottom:3mm;">Safety-critical flows (call, cancel, SOS) must not depend on a paid API staying cheap or online. Understanding what the elder said runs on our own server with no third-party call, so the core works <b>with zero API keys</b>.</p>
+  <p class="lede" style="font-size:9.5pt; margin-bottom:3mm;">Safety-critical flows (call, cancel, SOS) must not depend on a paid API staying cheap or online. Understanding what the elder said runs on SaathiVoice's own server with no third-party call, so the core works <b>with zero API keys</b>.</p>
   <table>
-    <tr><th>Layer</th><th>What we use today</th><th>If it gets costly or goes down</th></tr>
+    <tr><th>Layer</th><th>What it uses today</th><th>If it gets costly or goes down</th></tr>
     <tr>
       <td>Speech to text</td>
       <td><b>Wispr Flow Voice API</b> (optional, <code>WISPR_API_KEY</code>): hold-to-talk audio is sent as 16 kHz WAV. The family's names and nicknames go in as <code>dictionary_context</code> to boost recognition. Built to Wispr's documented REST contract.</td>
@@ -202,12 +202,12 @@
     </tr>
     <tr>
       <td>Understanding (NLU)</td>
-      <td><b>Our own deterministic TypeScript engine:</b> Hindi, Marathi, Kannada, English and Hinglish in any script; strips case endings like "ko / la / ‑ಗೆ"; fuzzy name matching; SOS always checked first. Under 5 ms per command.</td>
+      <td><b>A deterministic TypeScript engine I wrote from scratch:</b> Hindi, Marathi, Kannada, English and Hinglish in any script; strips case endings like "ko / la / ‑ಗೆ"; fuzzy name matching; SOS always checked first. Under 5 ms per command.</td>
       <td><b>No LLM and no third-party call</b>, so there's nothing to rate-limit, nothing to bill per token, and no risk of a hallucinated phone number. Covered by 17 tests.</td>
     </tr>
     <tr>
       <td>Text to speech</td>
-      <td><b>The device's own voices</b> (browser speech synthesis). We rank installed voices to pick a natural Indian one (e.g. Google हिन्दी, Lekha, Soumya), speak native script at a slow 0.75×, and pause listening while speaking (echo gate).</td>
+      <td><b>The device's own voices</b> (browser speech synthesis). It ranks installed voices to pick a natural Indian one (e.g. Google हिन्दी, Lekha, Soumya), speak native script at a slow 0.75×, and pause listening while speaking (echo gate).</td>
       <td>If no voice exists for a language, <b>every reply still shows as a large caption</b>. Finale: pre-recorded prompts in a family member's own voice for the core phrases.</td>
     </tr>
     <tr>

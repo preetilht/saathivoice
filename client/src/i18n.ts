@@ -129,7 +129,7 @@ const hi: Pack = {
     { text: 'बेटी को फ़ोन लगाओ', hint: 'Devanagari (what Chrome hi-IN returns)' },
     { text: 'Poti ko phone lagao', hint: 'Grandparent → granddaughter' },
     { text: 'Chakkar aa raha hai, madad', hint: 'Instant SOS' },
-    { text: 'Thik hai, dawai kha lungi', hint: 'Acknowledges a family message' },
+    { text: 'Thik hai, dawai kha lunga', hint: 'Acknowledges a family message' },
     { text: 'Phone rakho', hint: 'Hangs up a call' },
   ],
 };
@@ -199,7 +199,7 @@ const mr: Pack = {
     { text: 'Rahul la phone lav', hint: 'Starts the 5 s confirmation' },
     { text: 'थांबा', hint: 'Cancels the countdown' },
     { text: 'चक्कर येतंय, मदत करा', hint: 'Instant SOS' },
-    { text: 'ठीक आहे, औषध घेते', hint: 'Acknowledges a family message' },
+    { text: 'ठीक आहे, औषध घेतो', hint: 'Acknowledges a family message' },
     { text: 'फोन ठेवा', hint: 'Hangs up a call' },
   ],
 };

@@ -125,7 +125,7 @@ export class SaathiStore extends EventEmitter<StoreEvents> {
       contacts: structuredClone(seed),
       pages: [],
       careTasks: structuredClone(SEED_TASKS),
-      elderName: 'Maa',
+      elderName: 'Dadaji',
       caretakerName: 'Kamla',
       elderLang: 'hi',
       elderPhone: 'SILENT',
